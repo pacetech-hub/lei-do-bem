@@ -176,6 +176,16 @@ interface ProjectsState {
   ) => string | undefined;
   updateProjetoSection: (projetoId: string, sectionKey: string, content: string) => void;
   addProjetoSection: (projetoId: string, label: string, content?: string) => void;
+  // Cria ou atualiza o registro de um trimestre específico do projeto — se já
+  // existir um registro para o mesmo ano+trimestre, atualiza (registrando a
+  // alteração campo a campo no histórico); caso contrário, cria um novo,
+  // preservando todos os registros anteriores (ver escopo do Jurídico,
+  // "Organização trimestral dos projetos").
+  registrarTrimestreProjeto: (
+    projetoId: string,
+    registro: { ano: number; trimestre: 1 | 2 | 3 | 4; resumo: string },
+    responsavel: string,
+  ) => void;
   addProjetoDocument: (projetoId: string, att: Attachment) => void;
   removeProjetoDocument: (projetoId: string, attId: string) => void;
   finalizarProjeto: (projetoId: string, responsavel: string) => void;
@@ -640,6 +650,7 @@ export const useProjectsStore = create<ProjectsState>()(
               createdAt: now,
               updatedAt: now,
               submissions: [],
+              trimestres: [],
               history: [
                 juridicoHistoryEvent(
                   responsavel,
@@ -700,6 +711,62 @@ export const useProjectsStore = create<ProjectsState>()(
                 }
               : p,
           ),
+        })),
+      registrarTrimestreProjeto: (projetoId, registro, responsavel) =>
+        set((s) => ({
+          juridicoProjetos: s.juridicoProjetos.map((p) => {
+            if (p.id !== projetoId) return p;
+            const existente = p.trimestres.find(
+              (t) => t.ano === registro.ano && t.trimestre === registro.trimestre,
+            );
+            const label = `${registro.trimestre}º trimestre/${registro.ano}`;
+            if (existente) {
+              return {
+                ...p,
+                trimestres: p.trimestres.map((t) =>
+                  t.id === existente.id
+                    ? { ...t, resumo: registro.resumo, createdAt: nowIso(), createdBy: responsavel }
+                    : t,
+                ),
+                updatedAt: nowIso(),
+                history: [
+                  ...p.history,
+                  {
+                    id: crypto.randomUUID(),
+                    date: nowIso(),
+                    actor: responsavel,
+                    description: `atualizou o registro do ${label}`,
+                    alteracoes: [
+                      {
+                        campo: `Resumo do ${label}`,
+                        valorAnterior: existente.resumo,
+                        novoValor: registro.resumo,
+                      },
+                    ],
+                  },
+                ],
+              };
+            }
+            return {
+              ...p,
+              trimestres: [
+                ...p.trimestres,
+                {
+                  id: crypto.randomUUID(),
+                  ano: registro.ano,
+                  trimestre: registro.trimestre,
+                  resumo: registro.resumo,
+                  createdAt: nowIso(),
+                  createdBy: responsavel,
+                },
+              ],
+              updatedAt: nowIso(),
+              history: [
+                ...p.history,
+                juridicoHistoryEvent(responsavel, `registrou a evolução do ${label}`),
+              ],
+            };
+          }),
         })),
       addProjetoDocument: (projetoId, att) =>
         set((s) => ({

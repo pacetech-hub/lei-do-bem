@@ -4,8 +4,10 @@ import { ArrowLeft, Sparkles, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useProjectsStore } from "@/lib/store";
-import { diretoriasDoAgrupamento, gerarSugestoesAgrupamento } from "@/lib/juridico";
+import { gerarConsolidacaoAgrupamento, gerarSugestoesAgrupamento } from "@/lib/juridico";
 import { JuridicoAgrupamentoForm } from "@/components/juridico/juridico-agrupamento-form";
+
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 type Step = "escolha" | "sugestoes" | "form";
 
@@ -23,6 +25,17 @@ export function JuridicoNovoAgrupamento({ suggestionId }: { suggestionId?: strin
   const sugestoes = useMemo(
     () => gerarSugestoesAgrupamento(projects, agrupamentos),
     [projects, agrupamentos],
+  );
+  const sugestoesDetalhadas = useMemo(
+    () =>
+      sugestoes.map((s) => ({
+        ...s,
+        consolidacao: gerarConsolidacaoAgrupamento(s.iniciativaIds, projects),
+        membros: s.iniciativaIds
+          .map((id) => projects.find((p) => p.id === id))
+          .filter((p): p is (typeof projects)[number] => !!p),
+      })),
+    [sugestoes, projects],
   );
 
   if (step === "form") {
@@ -49,18 +62,18 @@ export function JuridicoNovoAgrupamento({ suggestionId }: { suggestionId?: strin
           </p>
         </header>
 
-        <div className="max-h-96 space-y-1 overflow-y-auto rounded-md border border-border p-2">
-          {sugestoes.length === 0 ? (
-            <p className="p-2 text-sm text-muted-foreground">
+        <div className="max-h-[32rem] space-y-3 overflow-y-auto">
+          {sugestoesDetalhadas.length === 0 ? (
+            <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">
               Nenhuma sugestão da IA disponível no momento. Todas as iniciativas recebidas já fazem
               parte de um agrupamento, ou ainda não há relações suficientes entre as iniciativas
               pendentes.
             </p>
           ) : (
-            sugestoes.map((s) => (
+            sugestoesDetalhadas.map((s) => (
               <label
                 key={s.id}
-                className="flex cursor-pointer items-start gap-3 rounded-md px-2 py-2 text-sm hover:bg-surface-muted"
+                className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-4 text-sm hover:border-primary/40 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
               >
                 <input
                   type="radio"
@@ -69,13 +82,44 @@ export function JuridicoNovoAgrupamento({ suggestionId }: { suggestionId?: strin
                   checked={chosenSuggestionId === s.id}
                   onChange={() => setChosenSuggestionId(s.id)}
                 />
-                <span className="flex-1">
-                  <span className="block font-medium text-foreground">{s.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {s.iniciativaIds.length} iniciativas ·{" "}
-                    {diretoriasDoAgrupamento(s.iniciativaIds, projects).join(", ")}
-                  </span>
-                </span>
+                <div className="flex-1 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-foreground">{s.name}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      <Sparkles className="size-3" /> Sugestão IA
+                    </span>
+                  </div>
+                  <dl className="grid gap-2 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Objetivo comum</dt>
+                      <dd className="text-xs text-foreground">{s.consolidacao.objetivoComum}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Relação entre as atividades</dt>
+                      <dd className="text-xs text-foreground">
+                        {s.consolidacao.relacaoAtividades}
+                      </dd>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-muted-foreground">Justificativa</dt>
+                      <dd className="text-xs text-foreground">{s.consolidacao.justificativa}</dd>
+                    </div>
+                  </dl>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                    <span>Valor financeiro total: {brl(s.valorTotal)}</span>
+                    <span>Diretorias: {s.diretorias.join(", ")}</span>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground">
+                      Iniciativas incluídas ({s.membros.length})
+                    </div>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-foreground">
+                      {s.membros.map((p) => (
+                        <li key={p.id}>{p.name}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </label>
             ))
           )}

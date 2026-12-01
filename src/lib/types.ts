@@ -231,6 +231,16 @@ export interface Project {
   controladoriaStatus?: ControladoriaStatus;
   despesaDecisions?: Record<string, DespesaDecision>;
   controladoriaHistory?: ControladoriaHistoryEvent[];
+  // Pedido do Jurídico para que um valor financeiro já aprovado pela
+  // Controladoria seja revisado/reduzido por parecer excessivo — o Jurídico
+  // não edita o valor diretamente, apenas registra o pedido. A regra de para
+  // onde esse pedido é encaminhado ainda não está definida (ver escopo do
+  // Jurídico, "Visualização financeira").
+  revisaoFinanceiraSolicitada?: {
+    data: string;
+    responsavel: string;
+    motivo: string;
+  };
 }
 
 export type SectionKey =
@@ -561,6 +571,20 @@ export interface MctiSubmission {
 // Projeto formalizado a partir de um pré-projeto aprovado pelo comitê —
 // desenvolvido pelo Jurídico até a submissão (externa) ao MCTI e o
 // acompanhamento das devolutivas.
+// Registro da evolução do projeto num trimestre específico — o projeto
+// continua sendo um único registro (não se cria um projeto por trimestre);
+// cada registro é uma "fotografia" do conteúdo naquele período, preservada
+// no histórico mesmo depois de um trimestre mais recente ser registrado (ver
+// escopo do Jurídico, "Organização trimestral dos projetos").
+export interface ProjetoTrimestreRegistro {
+  id: string;
+  ano: number;
+  trimestre: 1 | 2 | 3 | 4;
+  resumo: string;
+  createdAt: string;
+  createdBy: string;
+}
+
 export interface JuridicoProjeto {
   id: string;
   preProjetoId: string;
@@ -578,5 +602,7 @@ export interface JuridicoProjeto {
   finalizadoEm?: string;
   finalizadoPor?: string;
   submissions: MctiSubmission[];
+  // Evolução do projeto organizada por trimestre — ver ProjetoTrimestreRegistro.
+  trimestres: ProjetoTrimestreRegistro[];
   history: JuridicoHistoryEvent[];
 }

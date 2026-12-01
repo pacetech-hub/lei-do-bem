@@ -1,8 +1,21 @@
-import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { FileStack, History } from "lucide-react";
+import { AlertTriangle, Clock, FileStack, History, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Accordion,
   AccordionContent,
@@ -20,11 +33,16 @@ import {
 import { useProjectsStore } from "@/lib/store";
 import { getFilial } from "@/components/projects-list";
 import { despesaRefs, valorConsiderado } from "@/lib/controladoria";
-import { agrupamentoFor, iniciativaValor } from "@/lib/juridico";
+import {
+  agrupamentoFor,
+  iniciativaAtualizadaAposAgrupamento,
+  iniciativaValor,
+} from "@/lib/juridico";
 import {
   QUESTIONS_BARREIRAS,
   QUESTIONS_INOVADOR,
   QUESTIONS_METODOLOGIA,
+  ROLE_USERS,
   type Project,
 } from "@/lib/types";
 
@@ -62,7 +80,9 @@ function QAList({
 }
 
 export function JuridicoIniciativaFicha({ project }: { project: Project }) {
+  const navigate = useNavigate();
   const agrupamentos = useProjectsStore((s) => s.agrupamentos);
+  const updateProject = useProjectsStore((s) => s.updateProject);
   const agrupamento = agrupamentoFor(agrupamentos, project.id);
   const despesas = despesaRefs(project);
   const resumo = [project.answers.inov_3, project.answers.inov_9].filter(Boolean).join(" ");
@@ -70,6 +90,61 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
   const history = [...(project.controladoriaHistory ?? [])].sort(
     (a, b) => +new Date(b.date) - +new Date(a.date),
   );
+  const atualizacao = iniciativaAtualizadaAposAgrupamento(project, agrupamentos);
+
+  const [devolverOpen, setDevolverOpen] = useState(false);
+  const [motivoDevolucao, setMotivoDevolucao] = useState("");
+  const [revisaoOpen, setRevisaoOpen] = useState(false);
+  const [motivoRevisao, setMotivoRevisao] = useState("");
+
+  const appendHistory = (description: string) => [
+    ...(project.controladoriaHistory ?? []),
+    {
+      id: crypto.randomUUID(),
+      date: new Date().toISOString(),
+      actor: ROLE_USERS.juridico.name,
+      description,
+    },
+  ];
+
+  const handleDevolver = () => {
+    if (!motivoDevolucao.trim()) {
+      toast.error("Descreva o motivo da devolução.");
+      return;
+    }
+    updateProject(project.id, {
+      status: "revisao",
+      controladoriaStatus: "devolvida_revisor",
+      controladoriaHistory: appendHistory(
+        `devolveu a iniciativa ao Revisor solicitando ajustes: ${motivoDevolucao.trim()}`,
+      ),
+    });
+    setDevolverOpen(false);
+    setMotivoDevolucao("");
+    toast.success("Iniciativa devolvida ao Revisor.");
+    navigate({ to: "/juridico/iniciativas" });
+  };
+
+  const handleSolicitarRevisaoFinanceira = () => {
+    if (!motivoRevisao.trim()) {
+      toast.error("Descreva o motivo da solicitação.");
+      return;
+    }
+    const data = new Date().toISOString();
+    updateProject(project.id, {
+      revisaoFinanceiraSolicitada: {
+        data,
+        responsavel: ROLE_USERS.juridico.name,
+        motivo: motivoRevisao.trim(),
+      },
+      controladoriaHistory: appendHistory(
+        `solicitou revisão do valor financeiro: ${motivoRevisao.trim()}`,
+      ),
+    });
+    setRevisaoOpen(false);
+    setMotivoRevisao("");
+    toast.success("Revisão de valor financeiro solicitada.");
+  };
 
   return (
     <div>
@@ -87,16 +162,55 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               {project.name}
             </h1>
           </div>
-          {agrupamento && (
-            <Link
-              to="/juridico/agrupamentos/$id"
-              params={{ id: agrupamento.id }}
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          <div className="flex flex-wrap items-center gap-2">
+            {agrupamento && (
+              <Link
+                to="/juridico/agrupamentos/$id"
+                params={{ id: agrupamento.id }}
+                className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+              >
+                <FileStack className="size-3.5" /> Agrupamento: {agrupamento.name}
+              </Link>
+            )}
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-2"
+              onClick={() => setRevisaoOpen(true)}
             >
-              <FileStack className="size-3.5" /> Agrupamento: {agrupamento.name}
-            </Link>
-          )}
+              <AlertTriangle className="size-3.5" /> Solicitar revisão financeira
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+              onClick={() => setDevolverOpen(true)}
+            >
+              <RotateCcw className="size-3.5" /> Devolver para ajustes
+            </Button>
+          </div>
         </div>
+
+        {atualizacao.atualizada && (
+          <div className="mb-6 flex items-center gap-2 rounded-md bg-status-adjust p-3 text-sm text-status-adjust-fg">
+            <Clock className="size-4 shrink-0" />
+            Esta iniciativa recebeu atualizações em {fmtDate(atualizacao.data!)}, depois de já ter
+            sido agrupada —{" "}
+            <a href="#historico" className="font-medium underline underline-offset-2">
+              ver no histórico
+            </a>
+            .
+          </div>
+        )}
+
+        {project.revisaoFinanceiraSolicitada && (
+          <div className="mb-6 rounded-md bg-primary/5 p-3 text-sm text-primary">
+            Revisão do valor financeiro solicitada em{" "}
+            {fmtDate(project.revisaoFinanceiraSolicitada.data)} por{" "}
+            {project.revisaoFinanceiraSolicitada.responsavel}:{" "}
+            {project.revisaoFinanceiraSolicitada.motivo}
+          </div>
+        )}
 
         {/* 1. Informações básicas (30%) + 2. Detalhes das etapas (70%), lado a lado */}
         <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-10">
@@ -275,7 +389,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
         </div>
 
         {/* 3. Histórico */}
-        <section>
+        <section id="historico">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
             <History className="size-4 text-muted-foreground" /> Histórico
           </h2>
@@ -291,20 +405,31 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
                     <span className="text-muted-foreground">em {fmtDate(ev.date)}.</span>
                   </div>
                   {ev.alteracoes && ev.alteracoes.length > 0 && (
-                    <dl className="mt-2 space-y-2 border-t border-border pt-2">
+                    <div className="mt-2 space-y-2 border-t border-border pt-2">
                       {ev.alteracoes.map((alt, i) => (
                         <div key={i}>
-                          <dt className="text-xs font-medium text-foreground">{alt.campo}</dt>
-                          <dd className="mt-0.5 text-xs text-muted-foreground">
-                            Valor anterior:{" "}
-                            <span className="text-foreground">{alt.valorAnterior}</span>
-                          </dd>
-                          <dd className="text-xs text-muted-foreground">
-                            Novo valor: <span className="text-foreground">{alt.novoValor}</span>
-                          </dd>
+                          <div className="mb-1 text-xs font-medium text-foreground">
+                            {alt.campo}
+                          </div>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            <div className="rounded-md border border-destructive/20 bg-destructive/5 p-2">
+                              <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                                Anterior
+                              </div>
+                              <div className="text-xs text-foreground line-through decoration-destructive/50">
+                                {alt.valorAnterior}
+                              </div>
+                            </div>
+                            <div className="rounded-md border border-status-ready/30 bg-status-ready/10 p-2">
+                              <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                                Novo
+                              </div>
+                              <div className="text-xs text-foreground">{alt.novoValor}</div>
+                            </div>
+                          </div>
                         </div>
                       ))}
-                    </dl>
+                    </div>
                   )}
                 </div>
               ))}
@@ -312,6 +437,63 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
           )}
         </section>
       </main>
+
+      <Dialog open={devolverOpen} onOpenChange={setDevolverOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Devolver iniciativa para ajustes</DialogTitle>
+            <DialogDescription>
+              A iniciativa retorna ao Revisor para ajustes, saindo da lista de iniciativas do
+              Jurídico até ser reencaminhada.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label>Motivo da devolução</Label>
+            <Textarea
+              value={motivoDevolucao}
+              onChange={(e) => setMotivoDevolucao(e.target.value)}
+              rows={4}
+              placeholder="Descreva o que precisa ser ajustado."
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDevolverOpen(false)}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" onClick={handleDevolver}>
+              Devolver ao Revisor
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={revisaoOpen} onOpenChange={setRevisaoOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Solicitar revisão de valor financeiro</DialogTitle>
+            <DialogDescription>
+              O Jurídico não edita diretamente valores já aprovados pela Controladoria — esta
+              solicitação fica registrada na iniciativa até que a regra de encaminhamento seja
+              definida.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label>Motivo da solicitação</Label>
+            <Textarea
+              value={motivoRevisao}
+              onChange={(e) => setMotivoRevisao(e.target.value)}
+              rows={4}
+              placeholder="Descreva por que o valor parece excessivo e precisa de revisão."
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRevisaoOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={handleSolicitarRevisaoFinanceira}>Solicitar revisão</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

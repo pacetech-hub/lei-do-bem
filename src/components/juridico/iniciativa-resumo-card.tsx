@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Eye, Trash2 } from "lucide-react";
+import { Eye, RotateCcw, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { getFilial } from "@/components/projects-list";
@@ -95,9 +95,11 @@ export function IniciativaResumoCard({ project }: { project: Project }) {
 export function IniciativaCompactCard({
   project,
   onRemove,
+  onDevolver,
 }: {
   project: Project;
   onRemove?: () => void;
+  onDevolver?: () => void;
 }) {
   return (
     <div className="rounded-md border border-border p-3 text-sm">
@@ -109,6 +111,17 @@ export function IniciativaCompactCard({
               <Eye className="size-3.5" />
             </Link>
           </Button>
+          {onDevolver && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="size-7 text-muted-foreground hover:text-foreground"
+              aria-label="Devolver para ajustes"
+              onClick={onDevolver}
+            >
+              <RotateCcw className="size-3.5" />
+            </Button>
+          )}
           {onRemove && (
             <Button
               size="icon"

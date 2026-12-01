@@ -11,6 +11,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -37,7 +38,7 @@ import {
   valorTotalIniciativas,
 } from "@/lib/juridico";
 import { IniciativaCompactCard } from "@/components/juridico/iniciativa-resumo-card";
-import type { Agrupamento, Project } from "@/lib/types";
+import { ROLE_USERS, type Agrupamento, type Project } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -115,6 +116,7 @@ export function JuridicoAgrupamentoForm({
   const transformarAgrupamentoEmPreProjeto = useProjectsStore(
     (s) => s.transformarAgrupamentoEmPreProjeto,
   );
+  const updateProject = useProjectsStore((s) => s.updateProject);
 
   const agrupamentoExistente = agrupamentoId
     ? agrupamentos.find((a) => a.id === agrupamentoId)
@@ -129,6 +131,8 @@ export function JuridicoAgrupamentoForm({
   const [addOpen, setAddOpen] = useState(false);
   const [confirmIaOpen, setConfirmIaOpen] = useState(false);
   const [pendingIaFields, setPendingIaFields] = useState<ConsolidacaoFields | null>(null);
+  const [devolverTarget, setDevolverTarget] = useState<Project | null>(null);
+  const [motivoDevolucao, setMotivoDevolucao] = useState("");
 
   const isEdicao = !!agrupamentoExistente;
 
@@ -223,6 +227,34 @@ export function JuridicoAgrupamentoForm({
     });
     toast.success("Agrupamento transformado em pré-projeto.");
     navigate({ to: "/juridico/pre-projetos/$id", params: { id: preProjetoId } });
+  };
+
+  const handleDevolver = () => {
+    if (!devolverTarget) return;
+    if (!motivoDevolucao.trim()) {
+      toast.error("Descreva o motivo da devolução.");
+      return;
+    }
+    updateProject(devolverTarget.id, {
+      status: "revisao",
+      controladoriaStatus: "devolvida_revisor",
+      controladoriaHistory: [
+        ...(devolverTarget.controladoriaHistory ?? []),
+        {
+          id: crypto.randomUUID(),
+          date: new Date().toISOString(),
+          actor: ROLE_USERS.juridico.name,
+          description: `devolveu a iniciativa ao Revisor solicitando ajustes: ${motivoDevolucao.trim()}`,
+        },
+      ],
+    });
+    if (isEdicao && agrupamentoExistente) {
+      removeIniciativaFromAgrupamento(agrupamentoExistente.id, devolverTarget.id);
+    }
+    setIniciativaIds((ids) => ids.filter((x) => x !== devolverTarget.id));
+    setDevolverTarget(null);
+    setMotivoDevolucao("");
+    toast.success("Iniciativa devolvida ao Revisor.");
   };
 
   return (
@@ -354,6 +386,7 @@ export function JuridicoAgrupamentoForm({
                     <IniciativaCompactCard
                       project={p}
                       onRemove={() => setIniciativaIds((ids) => ids.filter((x) => x !== p.id))}
+                      onDevolver={() => setDevolverTarget(p)}
                     />
                   </li>
                 ))}
@@ -442,6 +475,38 @@ export function JuridicoAgrupamentoForm({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog
+        open={devolverTarget !== null}
+        onOpenChange={(open) => !open && setDevolverTarget(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Devolver iniciativa para ajustes</DialogTitle>
+            <DialogDescription>
+              {devolverTarget?.name} retorna ao Revisor para ajustes e sai deste agrupamento,
+              mantendo o contexto das demais iniciativas aqui.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label>Motivo da devolução</Label>
+            <Textarea
+              value={motivoDevolucao}
+              onChange={(e) => setMotivoDevolucao(e.target.value)}
+              rows={4}
+              placeholder="Descreva o que precisa ser ajustado."
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDevolverTarget(null)}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" onClick={handleDevolver}>
+              Devolver ao Revisor
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

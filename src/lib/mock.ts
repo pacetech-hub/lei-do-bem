@@ -1627,7 +1627,26 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       actor: ROLE_USERS.controladoria.name,
       description: "encaminhou a iniciativa para o Jurídico",
     },
+    // Atualização recebida bem depois do agrupamento (ver agrupamentoC.createdAt
+    // = daysAgo(60), mais abaixo) — demonstra o cenário de "iniciativa
+    // agrupada que recebe novas informações" (ver escopo do Jurídico, "Novas
+    // informações e alterações").
+    {
+      id: nextId("ch"),
+      date: daysAgo(5),
+      actor: "Mariana Costa",
+      description: "atualizou a descrição técnica da iniciativa, já agrupada, a pedido do Jurídico",
+      alteracoes: [
+        {
+          campo: "Descrição do projeto",
+          valorAnterior: "Plataforma de IA para previsão de demanda com base em dados históricos.",
+          novoValor:
+            "Plataforma de IA para previsão de demanda com base em dados históricos, agora incluindo integração com o sistema de gestão de estoque para ajuste automático dos parâmetros do modelo.",
+        },
+      ],
+    },
   ];
+  iniciativaComHistorico.updatedAt = daysAgo(5);
 
   // Clusters A (Automação e Robótica Industrial) e B (Eficiência Energética e
   // Sustentabilidade) ficam deliberadamente SEM agrupamento — são a massa de
@@ -1733,6 +1752,29 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
     createdAt: daysAgo(20),
     updatedAt: daysAgo(20),
     submissions: [],
+    // Evolução por trimestre — exemplo demonstrativo (ver escopo do Jurídico,
+    // "Organização trimestral dos projetos"): descrição inicial no 1º
+    // trimestre, atividades avançando no 2º, preservando ambos os registros.
+    trimestres: [
+      {
+        id: nextId("tri"),
+        ano: 2025,
+        trimestre: 1,
+        resumo:
+          "Início do desenvolvimento dos três modelos de inteligência artificial (previsão de demanda, inspeção visual e manutenção preditiva). Recursos previstos: equipe de ciência de dados das três Diretorias e infraestrutura de processamento compartilhada.",
+        createdAt: daysAgo(90),
+        createdBy: ROLE_USERS.juridico.name,
+      },
+      {
+        id: nextId("tri"),
+        ano: 2025,
+        trimestre: 2,
+        resumo:
+          "Modelos de previsão de demanda e inspeção visual em fase de validação estatística com dados reais. O modelo de manutenção preditiva iniciou a coleta de dados de sensores em campo. Recursos ajustados para incluir um especialista adicional em validação de modelos.",
+        createdAt: daysAgo(20),
+        createdBy: ROLE_USERS.juridico.name,
+      },
+    ],
     history: [
       seedHistory(
         ROLE_USERS.juridico.name,
@@ -1850,6 +1892,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       finalizadoEm,
       finalizadoPor: ROLE_USERS.juridico.name,
       submissions: [],
+      trimestres: [],
       history: [
         seedHistory(
           ROLE_USERS.juridico.name,
@@ -1897,6 +1940,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       submissions: [
         { numero: 1, submittedAt: submissionDate, submittedBy: ROLE_USERS.juridico.name },
       ],
+      trimestres: [],
       history: [
         seedHistory(
           ROLE_USERS.juridico.name,
@@ -1965,6 +2009,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
             "O MCTI considerou insuficiente a comprovação do caráter inovador da câmara de testes frente ao estado da técnica apresentado.",
         },
       ],
+      trimestres: [],
       history: [
         seedHistory(
           ROLE_USERS.juridico.name,
@@ -2040,6 +2085,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
             "O MCTI aprovou integralmente o projeto, reconhecendo o caráter inovador das atividades apresentadas.",
         },
       ],
+      trimestres: [],
       history: [
         seedHistory(
           ROLE_USERS.juridico.name,

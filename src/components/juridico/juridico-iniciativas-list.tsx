@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowUpDown, ChevronRight } from "lucide-react";
+import { ArrowUpDown, ChevronRight, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -21,13 +21,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useProjectsStore } from "@/lib/store";
-import { iniciativaValor, iniciativasNaoAgrupadas, iniciativasRecebidas } from "@/lib/juridico";
+import {
+  iniciativaAtualizadaAposAgrupamento,
+  iniciativaValor,
+  iniciativasNaoAgrupadas,
+  iniciativasRecebidas,
+} from "@/lib/juridico";
 import { AREAS } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fmtDate = (iso: string) => format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
 
 type SortKey = "data" | "nome" | "valor";
+type AtencaoFilter = "all" | "atualizadas";
 
 export function JuridicoIniciativasList() {
   const projects = useProjectsStore((s) => s.projects);
@@ -38,6 +44,7 @@ export function JuridicoIniciativasList() {
   const [areaFilter, setAreaFilter] = useState("all");
   const [responsavelFilter, setResponsavelFilter] = useState("all");
   const [yearFilter, setYearFilter] = useState("all");
+  const [atencaoFilter, setAtencaoFilter] = useState<AtencaoFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("data");
 
   const recebidas = useMemo(() => iniciativasRecebidas(projects), [projects]);
@@ -46,6 +53,11 @@ export function JuridicoIniciativasList() {
     [projects, agrupamentos],
   );
   const naoAgrupadasIds = useMemo(() => new Set(naoAgrupadas.map((p) => p.id)), [naoAgrupadas]);
+  const atualizacoes = useMemo(
+    () =>
+      new Map(recebidas.map((p) => [p.id, iniciativaAtualizadaAposAgrupamento(p, agrupamentos)])),
+    [recebidas, agrupamentos],
+  );
 
   const responsaveis = useMemo(
     () => Array.from(new Set(recebidas.map((p) => p.responsible))).sort(),
@@ -70,14 +82,24 @@ export function JuridicoIniciativasList() {
       const matchesResponsavel = responsavelFilter === "all" || p.responsible === responsavelFilter;
       const matchesYear =
         yearFilter === "all" || new Date(p.startDate).getFullYear().toString() === yearFilter;
-      return matchesSearch && matchesArea && matchesResponsavel && matchesYear;
+      const matchesAtencao = atencaoFilter === "all" || atualizacoes.get(p.id)?.atualizada === true;
+      return matchesSearch && matchesArea && matchesResponsavel && matchesYear && matchesAtencao;
     });
     return list.sort((a, b) => {
       if (sortKey === "nome") return a.name.localeCompare(b.name, "pt-BR");
       if (sortKey === "valor") return iniciativaValor(b) - iniciativaValor(a);
       return +new Date(b.reviewedAt ?? b.updatedAt) - +new Date(a.reviewedAt ?? a.updatedAt);
     });
-  }, [recebidas, search, areaFilter, responsavelFilter, yearFilter, sortKey]);
+  }, [
+    recebidas,
+    search,
+    areaFilter,
+    responsavelFilter,
+    yearFilter,
+    atencaoFilter,
+    atualizacoes,
+    sortKey,
+  ]);
 
   return (
     <main className="mx-auto max-w-[1440px] px-6 py-8">
@@ -141,6 +163,16 @@ export function JuridicoIniciativasList() {
               ))}
             </SelectContent>
           </Select>
+          <Select value={atencaoFilter} onValueChange={(v) => setAtencaoFilter(v as AtencaoFilter)}>
+            <SelectTrigger className="h-9 w-[200px] gap-2">
+              <Clock className="size-3.5 text-muted-foreground" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as iniciativas</SelectItem>
+              <SelectItem value="atualizadas">Precisam de atenção (atualizadas)</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
             <SelectTrigger className="h-9 w-[200px] gap-2">
               <ArrowUpDown className="size-3.5 text-muted-foreground" />
@@ -192,6 +224,11 @@ export function JuridicoIniciativasList() {
                     {!naoAgrupadasIds.has(p.id) && (
                       <span className="ml-2 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
                         Agrupada
+                      </span>
+                    )}
+                    {atualizacoes.get(p.id)?.atualizada && (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-status-adjust px-2 py-0.5 text-[11px] font-medium text-status-adjust-fg">
+                        <Clock className="size-3" /> Atualizada
                       </span>
                     )}
                   </TableCell>

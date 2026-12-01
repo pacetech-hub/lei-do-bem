@@ -45,6 +45,28 @@ export function agrupamentoFor(
   return agrupamentos.find((a) => a.iniciativaIds.includes(iniciativaId));
 }
 
+// Sinaliza iniciativas que receberam alterações de conteúdo (campo a campo,
+// não apenas mudança de status/etapa) depois de já terem sido agrupadas — ver
+// escopo do Jurídico, "Novas informações e alterações". Só considera eventos
+// com `alteracoes` registradas (edições de dado real), não os eventos
+// genéricos de tramitação, para não sinalizar toda e qualquer iniciativa
+// agrupada.
+export function iniciativaAtualizadaAposAgrupamento(
+  project: Project,
+  agrupamentos: Agrupamento[],
+): { atualizada: boolean; data?: string } {
+  const agrupamento = agrupamentoFor(agrupamentos, project.id);
+  if (!agrupamento) return { atualizada: false };
+
+  const eventosPosteriores = (project.controladoriaHistory ?? [])
+    .filter((ev) => ev.alteracoes && ev.alteracoes.length > 0)
+    .filter((ev) => +new Date(ev.date) > +new Date(agrupamento.createdAt))
+    .sort((a, b) => +new Date(b.date) - +new Date(a.date));
+
+  if (eventosPosteriores.length === 0) return { atualizada: false };
+  return { atualizada: true, data: eventosPosteriores[0].date };
+}
+
 export function diretoriasDoAgrupamento(iniciativaIds: string[], projects: Project[]): string[] {
   const areas = new Set<string>();
   iniciativaIds.forEach((id) => {
