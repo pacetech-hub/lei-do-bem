@@ -448,7 +448,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               <Plus className="size-3.5" /> Registrar outro ano
             </Button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {trimestreSlotsAtuais.map((slot) =>
               slot.registro ? (
                 <div key={slot.trimestre} className="rounded-md border border-border p-3 text-sm">
