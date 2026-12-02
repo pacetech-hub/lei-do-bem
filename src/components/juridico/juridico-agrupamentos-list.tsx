@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Plus, Sparkles } from "lucide-react";
 
@@ -13,17 +13,30 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 // e seu status de agrupamento; aqui, a organização dos agrupamentos em si).
 // A criação (manual ou a partir de uma sugestão da IA) é tratada no fluxo de
 // escolha de "Novo agrupamento" (ver juridico-novo-agrupamento.tsx).
-export function JuridicoAgrupamentosList() {
+export function JuridicoAgrupamentosList({ highlightId }: { highlightId?: string }) {
   const projects = useProjectsStore((s) => s.projects);
   const agrupamentos = useProjectsStore((s) => s.agrupamentos);
   const navigate = useNavigate();
+
+  // Sinalização breve do agrupamento recém-escolhido ao aprovar uma
+  // iniciativa (ver juridico-iniciativa-ficha.tsx) — some sozinha depois de
+  // alguns segundos; é só um indício visual, não precisa persistir.
+  const [highlighted, setHighlighted] = useState(highlightId);
+  useEffect(() => {
+    if (!highlightId) return;
+    setHighlighted(highlightId);
+    const timeout = setTimeout(() => setHighlighted(undefined), 4000);
+    return () => clearTimeout(timeout);
+  }, [highlightId]);
 
   const cards = useMemo(
     () =>
       agrupamentos.map((a) => ({
         id: a.id,
         name: a.name,
-        resumo: a.resumo,
+        iniciativaNomes: a.iniciativaIds
+          .map((id) => projects.find((p) => p.id === id)?.name)
+          .filter((n): n is string => !!n),
         iniciativaCount: a.iniciativaIds.length,
         diretorias: diretoriasDoAgrupamento(a.iniciativaIds, projects),
         valorTotal: valorTotalIniciativas(a.iniciativaIds, projects),
@@ -67,7 +80,12 @@ export function JuridicoAgrupamentosList() {
                   navigate({ to: "/juridico/agrupamentos/$id", params: { id: item.id } });
                 }
               }}
-              className="group flex cursor-pointer items-center gap-4 rounded-lg border border-border bg-surface p-5 transition-colors hover:border-primary/40 hover:bg-surface-muted/40"
+              className={
+                "group flex cursor-pointer items-center gap-4 rounded-lg border bg-surface p-5 transition-colors hover:border-primary/40 hover:bg-surface-muted/40" +
+                (highlighted === item.id
+                  ? " border-primary ring-2 ring-primary/30"
+                  : " border-border")
+              }
             >
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex items-center gap-2">
@@ -78,7 +96,11 @@ export function JuridicoAgrupamentosList() {
                     </span>
                   )}
                 </div>
-                <p className="line-clamp-1 text-sm text-muted-foreground">{item.resumo}</p>
+                <p className="line-clamp-1 text-sm text-muted-foreground">
+                  {item.iniciativaNomes.length > 0
+                    ? item.iniciativaNomes.join(", ")
+                    : "Nenhuma iniciativa incluída ainda."}
+                </p>
                 <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs">
                   <span className="text-muted-foreground">
                     Iniciativas relacionadas:{" "}

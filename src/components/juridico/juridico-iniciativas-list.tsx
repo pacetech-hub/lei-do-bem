@@ -23,10 +23,11 @@ import {
 import { useProjectsStore } from "@/lib/store";
 import {
   iniciativaAtualizadaAposAgrupamento,
+  iniciativaStatusDashboard,
   iniciativaValor,
-  iniciativasNaoAgrupadas,
   iniciativasRecebidas,
 } from "@/lib/juridico";
+import { IniciativaStatusBadge } from "@/components/juridico/juridico-status-badge";
 import { AREAS } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -38,6 +39,8 @@ type AtencaoFilter = "all" | "atualizadas";
 export function JuridicoIniciativasList() {
   const projects = useProjectsStore((s) => s.projects);
   const agrupamentos = useProjectsStore((s) => s.agrupamentos);
+  const preProjetos = useProjectsStore((s) => s.preProjetos);
+  const juridicoProjetos = useProjectsStore((s) => s.juridicoProjetos);
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
@@ -48,11 +51,16 @@ export function JuridicoIniciativasList() {
   const [sortKey, setSortKey] = useState<SortKey>("data");
 
   const recebidas = useMemo(() => iniciativasRecebidas(projects), [projects]);
-  const naoAgrupadas = useMemo(
-    () => iniciativasNaoAgrupadas(projects, agrupamentos),
-    [projects, agrupamentos],
+  const statusDashboard = useMemo(
+    () =>
+      new Map(
+        recebidas.map((p) => [
+          p.id,
+          iniciativaStatusDashboard(p, agrupamentos, preProjetos, juridicoProjetos),
+        ]),
+      ),
+    [recebidas, agrupamentos, preProjetos, juridicoProjetos],
   );
-  const naoAgrupadasIds = useMemo(() => new Set(naoAgrupadas.map((p) => p.id)), [naoAgrupadas]);
   const atualizacoes = useMemo(
     () =>
       new Map(recebidas.map((p) => [p.id, iniciativaAtualizadaAposAgrupamento(p, agrupamentos)])),
@@ -221,10 +229,11 @@ export function JuridicoIniciativasList() {
                 >
                   <TableCell className="py-4 font-medium text-foreground">
                     {p.name}
-                    {!naoAgrupadasIds.has(p.id) && (
-                      <span className="ml-2 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                        Agrupada
-                      </span>
+                    {statusDashboard.get(p.id) && (
+                      <IniciativaStatusBadge
+                        status={statusDashboard.get(p.id)!}
+                        className="ml-2 px-2 py-0.5 text-[11px]"
+                      />
                     )}
                     {atualizacoes.get(p.id)?.atualizada && (
                       <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-status-adjust px-2 py-0.5 text-[11px] font-medium text-status-adjust-fg">

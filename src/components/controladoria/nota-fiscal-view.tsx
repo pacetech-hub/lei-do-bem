@@ -45,56 +45,12 @@ function money(n: number, forceShow = false): string {
   return n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function NotaFiscalView({
-  nota,
-  iniciativaId,
-}: {
-  nota: NotaFiscalDetalhe;
-  iniciativaId: string;
-}) {
+// Bloco do "documento" em si — extraído para ser reaproveitado também no
+// popup de despesa do Jurídico (ver juridico-iniciativa-ficha.tsx), sem os
+// elementos de navegação específicos da Controladoria (voltar, transações).
+export function NotaFiscalDocumento({ nota }: { nota: NotaFiscalDetalhe }) {
   return (
-    <main className="mx-auto max-w-[1000px] px-6 py-8">
-      <Link
-        to="/controladoria/iniciativas/$id"
-        params={{ id: iniciativaId }}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-3.5" /> Iniciativa
-      </Link>
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            Nota fiscal — {nota.fornecedorNome}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Documento simulado, reproduzindo a apresentação do sistema de origem.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            className="gap-2"
-            onClick={() =>
-              toast.info("Documento simulado", {
-                description:
-                  "Representação visual da nota fiscal para fins de protótipo — não há arquivo real para download.",
-              })
-            }
-          >
-            <Download className="size-4" /> Baixar PDF
-          </Button>
-          <Button asChild className="gap-2">
-            <Link
-              to="/controladoria/iniciativas/$id/notas-fiscais/$despesaId/transacoes"
-              params={{ id: iniciativaId, despesaId: nota.despesaId }}
-            >
-              <ListTree className="size-4" /> Transações contábeis
-            </Link>
-          </Button>
-        </div>
-      </div>
-
+    <>
       {/* Documento — reproduz o print de referência (sistema legado) */}
       <div className="overflow-hidden rounded-md border border-[#6f8e98] shadow-sm">
         <div className="bg-[#2f4f5c] px-4 py-2 text-center text-sm font-semibold text-white">
@@ -246,6 +202,61 @@ export function NotaFiscalView({
           </div>
         </div>
       </div>
+    </>
+  );
+}
+
+export function NotaFiscalView({
+  nota,
+  iniciativaId,
+}: {
+  nota: NotaFiscalDetalhe;
+  iniciativaId: string;
+}) {
+  return (
+    <main className="mx-auto max-w-[1000px] px-6 py-8">
+      <Link
+        to="/controladoria/iniciativas/$id"
+        params={{ id: iniciativaId }}
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-3.5" /> Iniciativa
+      </Link>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight text-foreground">
+            Nota fiscal — {nota.fornecedorNome}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Documento simulado, reproduzindo a apresentação do sistema de origem.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() =>
+              toast.info("Documento simulado", {
+                description:
+                  "Representação visual da nota fiscal para fins de protótipo — não há arquivo real para download.",
+              })
+            }
+          >
+            <Download className="size-4" /> Baixar PDF
+          </Button>
+          <Button asChild className="gap-2">
+            <Link
+              to="/controladoria/iniciativas/$id/notas-fiscais/$despesaId/transacoes"
+              params={{ id: iniciativaId, despesaId: nota.despesaId }}
+            >
+              <ListTree className="size-4" /> Transações contábeis
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      <NotaFiscalDocumento nota={nota} />
     </main>
   );
 }

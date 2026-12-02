@@ -1544,6 +1544,9 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
   const iniciativaTesteTrimestre = byName("INTELLIPROCURE BI NA GESTÃO DE COMPRA INTERNA");
   const tpExtraId = nextId("tp");
   const matExtraId = nextId("mat");
+  const tpExtra2Id = nextId("tp");
+  const tpExtra3Id = nextId("tp");
+  const matExtra2Id = nextId("mat");
   iniciativaTesteTrimestre.thirdParties = [
     ...iniciativaTesteTrimestre.thirdParties,
     {
@@ -1553,6 +1556,22 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       invoice: "NF-003900",
       invoiceTotal: 27000,
       usedInProject: 27000,
+    },
+    {
+      id: tpExtra2Id,
+      company: MOCK_SUPPLIERS[1].name,
+      cnpj: MOCK_SUPPLIERS[1].cnpj,
+      invoice: "NF-004210",
+      invoiceTotal: 14800,
+      usedInProject: 14800,
+    },
+    {
+      id: tpExtra3Id,
+      company: MOCK_SUPPLIERS[0].name,
+      cnpj: MOCK_SUPPLIERS[0].cnpj,
+      invoice: "NF-004377",
+      invoiceTotal: 6200,
+      usedInProject: 6200,
     },
   ];
   iniciativaTesteTrimestre.materials = [
@@ -1567,6 +1586,16 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       materialDescription: "Insumos técnicos — INTELLIPROCURE BI NA GESTÃO DE COMPRA INTERNA",
       usageDescription: "Aplicação direta na iniciativa.",
     },
+    {
+      id: matExtra2Id,
+      supplier: MOCK_SUPPLIERS[2].name,
+      cnpj: MOCK_SUPPLIERS[2].cnpj,
+      invoice: "NF-005120",
+      grossValue: 3400,
+      netValue: 3400,
+      materialDescription: "Sensores e componentes eletrônicos para prototipagem.",
+      usageDescription: "Montagem do protótipo de integração de dados.",
+    },
   ];
   iniciativaTesteTrimestre.despesaDecisions = {
     ...iniciativaTesteTrimestre.despesaDecisions,
@@ -1576,11 +1605,29 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       decidedBy: ROLE_USERS.controladoria.name,
       snapshotValue: 27000,
     },
+    [tpExtra2Id]: {
+      status: "validada",
+      decidedAt: daysAgo(45),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 14800,
+    },
+    [tpExtra3Id]: {
+      status: "validada",
+      decidedAt: daysAgo(15),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 6200,
+    },
     [matExtraId]: {
       status: "validada",
       decidedAt: daysAgo(30),
       decidedBy: ROLE_USERS.controladoria.name,
       snapshotValue: 9500,
+    },
+    [matExtra2Id]: {
+      status: "validada",
+      decidedAt: daysAgo(20),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 3400,
     },
   };
   iniciativaTesteTrimestre.trimestres = [

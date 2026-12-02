@@ -72,9 +72,16 @@ export function trimestreSlots(
 
 // Iniciativas que já concluíram a análise da Controladoria e chegaram ao
 // Jurídico — chegam continuamente, nunca separadas por trimestre/ciclo (ver
-// regra importante nº 1/2 do escopo do Jurídico).
+// regra importante nº 1/2 do escopo do Jurídico). Uma iniciativa devolvida
+// pelo próprio Jurídico (juridicoDecisao "ajuste_solicitado") continua
+// aparecendo aqui, mesmo com controladoriaStatus "devolvida_revisor" — ela só
+// deve sumir se a devolução tiver partido da Controladoria.
 export function iniciativasRecebidas(projects: Project[]): Project[] {
-  return projects.filter((p) => p.controladoriaStatus === "enviada_juridico");
+  return projects.filter(
+    (p) =>
+      p.controladoriaStatus === "enviada_juridico" ||
+      p.juridicoDecisao?.status === "ajuste_solicitado",
+  );
 }
 
 // Valor financeiro de uma iniciativa do ponto de vista do Jurídico: o mesmo
