@@ -244,6 +244,15 @@ export interface Project {
   // Evolução da iniciativa organizada por trimestre, do ponto de vista do
   // Jurídico — mesma solução usada nos projetos (ver TrimestreRegistro).
   trimestres?: TrimestreRegistro[];
+  // Decisão do Jurídico sobre a iniciativa (aprovação, descarte ou
+  // devolução) — usada para compor o status exibido no dashboard de
+  // Iniciativas (ver iniciativaStatusDashboard em lib/juridico.ts).
+  juridicoDecisao?: {
+    status: "aprovada" | "descartada" | "ajuste_solicitado";
+    data: string;
+    responsavel: string;
+    motivo?: string;
+  };
 }
 
 export type SectionKey =

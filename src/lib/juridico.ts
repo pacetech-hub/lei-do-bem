@@ -2,12 +2,55 @@ import { valorConsiderado } from "./controladoria";
 import type {
   Agrupamento,
   JuridicoHistoryEvent,
+  JuridicoProjeto,
   PreProjeto,
   Project,
   ProjetoSection,
   TrimestreRegistro,
 } from "./types";
 import { PROJETO_SECTION_LABELS } from "./types";
+
+export type IniciativaStatusDashboard =
+  | "pendente_analise"
+  | "agrupada"
+  | "em_pre_projeto"
+  | "projeto"
+  | "descartada"
+  | "ajuste_solicitado"
+  | "aprovada";
+
+export const INICIATIVA_STATUS_DASHBOARD_LABEL: Record<IniciativaStatusDashboard, string> = {
+  pendente_analise: "Pendente de análise",
+  agrupada: "Agrupada",
+  em_pre_projeto: "Em pré-projeto",
+  projeto: "Projeto",
+  descartada: "Descartada",
+  ajuste_solicitado: "Solicitado ajuste",
+  aprovada: "Aprovada",
+};
+
+// Status único da iniciativa no dashboard do Jurídico — deriva da posição no
+// fluxo (agrupada/em pré-projeto/projeto) sempre que possível, e só recorre
+// à decisão registrada pelo Jurídico (juridicoDecisao) quando a iniciativa
+// ainda não avançou no fluxo.
+export function iniciativaStatusDashboard(
+  project: Project,
+  agrupamentos: Agrupamento[],
+  preProjetos: PreProjeto[],
+  juridicoProjetos: JuridicoProjeto[],
+): IniciativaStatusDashboard {
+  if (juridicoProjetos.some((p) => p.iniciativaIds.includes(project.id))) return "projeto";
+  const agrupamento = agrupamentoFor(agrupamentos, project.id);
+  if (agrupamento) {
+    const temPreProjeto = preProjetos.some((pp) => pp.agrupamentoId === agrupamento.id);
+    if (temPreProjeto) return "em_pre_projeto";
+    return "agrupada";
+  }
+  if (project.juridicoDecisao?.status === "descartada") return "descartada";
+  if (project.juridicoDecisao?.status === "ajuste_solicitado") return "ajuste_solicitado";
+  if (project.juridicoDecisao?.status === "aprovada") return "aprovada";
+  return "pendente_analise";
+}
 
 // Sempre devolve os 4 trimestres (1º a 4º) do ano de referência — o mais
 // recente entre os registros existentes, ou o ano informado quando ainda não
