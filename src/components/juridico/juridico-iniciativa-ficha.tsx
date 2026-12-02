@@ -2,10 +2,19 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertTriangle, Clock, FileStack, History, RotateCcw } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarRange,
+  Clock,
+  FileStack,
+  History,
+  Plus,
+  RotateCcw,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -16,6 +25,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Accordion,
   AccordionContent,
@@ -44,6 +60,7 @@ import {
   QUESTIONS_METODOLOGIA,
   ROLE_USERS,
   type Project,
+  type TrimestreRegistro,
 } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -83,6 +100,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
   const navigate = useNavigate();
   const agrupamentos = useProjectsStore((s) => s.agrupamentos);
   const updateProject = useProjectsStore((s) => s.updateProject);
+  const registrarTrimestreIniciativa = useProjectsStore((s) => s.registrarTrimestreIniciativa);
   const agrupamento = agrupamentoFor(agrupamentos, project.id);
   const despesas = despesaRefs(project);
   const resumo = [project.answers.inov_3, project.answers.inov_9].filter(Boolean).join(" ");
@@ -90,12 +108,19 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
   const history = [...(project.controladoriaHistory ?? [])].sort(
     (a, b) => +new Date(b.date) - +new Date(a.date),
   );
+  const trimestresOrdenados = [...(project.trimestres ?? [])].sort(
+    (a, b) => b.ano - a.ano || b.trimestre - a.trimestre,
+  );
   const atualizacao = iniciativaAtualizadaAposAgrupamento(project, agrupamentos);
 
   const [devolverOpen, setDevolverOpen] = useState(false);
   const [motivoDevolucao, setMotivoDevolucao] = useState("");
   const [revisaoOpen, setRevisaoOpen] = useState(false);
   const [motivoRevisao, setMotivoRevisao] = useState("");
+  const [trimestreOpen, setTrimestreOpen] = useState(false);
+  const [trimestreAno, setTrimestreAno] = useState(new Date(project.startDate).getFullYear());
+  const [trimestreNumero, setTrimestreNumero] = useState<1 | 2 | 3 | 4>(1);
+  const [trimestreResumo, setTrimestreResumo] = useState("");
 
   const appendHistory = (description: string) => [
     ...(project.controladoriaHistory ?? []),
@@ -144,6 +169,27 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
     setRevisaoOpen(false);
     setMotivoRevisao("");
     toast.success("Revisão de valor financeiro solicitada.");
+  };
+
+  const handleAbrirTrimestre = (registro?: TrimestreRegistro) => {
+    setTrimestreAno(registro?.ano ?? new Date(project.startDate).getFullYear());
+    setTrimestreNumero(registro?.trimestre ?? 1);
+    setTrimestreResumo(registro?.resumo ?? "");
+    setTrimestreOpen(true);
+  };
+
+  const handleRegistrarTrimestre = () => {
+    if (!trimestreResumo.trim()) {
+      toast.error("Descreva a evolução da iniciativa neste trimestre.");
+      return;
+    }
+    registrarTrimestreIniciativa(
+      project.id,
+      { ano: trimestreAno, trimestre: trimestreNumero, resumo: trimestreResumo.trim() },
+      ROLE_USERS.juridico.name,
+    );
+    setTrimestreOpen(false);
+    toast.success("Registro de trimestre salvo.");
   };
 
   return (
@@ -388,6 +434,55 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
           </section>
         </div>
 
+        {/* Evolução por trimestre — mesma solução usada nos projetos (ver
+            juridico-projeto-elaboracao.tsx): a iniciativa continua sendo um
+            único registro, cada entrada é uma fotografia preservada. */}
+        <section className="mb-8 rounded-lg border border-border bg-surface p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <CalendarRange className="size-4 text-muted-foreground" /> Evolução por trimestre
+            </h2>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-2"
+              onClick={() => handleAbrirTrimestre()}
+            >
+              <Plus className="size-3.5" /> Registrar trimestre
+            </Button>
+          </div>
+          {trimestresOrdenados.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nenhum registro de trimestre ainda. Use "Registrar trimestre" para documentar a
+              evolução da iniciativa no período atual.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {trimestresOrdenados.map((t) => (
+                <div key={t.id} className="rounded-md border border-border p-3 text-sm">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="font-medium text-foreground">
+                      {t.trimestre}º trimestre/{t.ano}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => handleAbrirTrimestre(t)}
+                    >
+                      Atualizar
+                    </Button>
+                  </div>
+                  <p className="text-foreground">{t.resumo}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Registrado por {t.createdBy} em {fmtDate(t.createdAt)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* 3. Histórico */}
         <section id="historico">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -491,6 +586,61 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               Cancelar
             </Button>
             <Button onClick={handleSolicitarRevisaoFinanceira}>Solicitar revisão</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={trimestreOpen} onOpenChange={setTrimestreOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Registrar evolução do trimestre</DialogTitle>
+            <DialogDescription>
+              Se já existir um registro para o mesmo ano e trimestre, ele será atualizado — a versão
+              anterior continua disponível no histórico.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Ano</Label>
+                <Input
+                  type="number"
+                  value={trimestreAno}
+                  onChange={(e) => setTrimestreAno(Number(e.target.value))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Trimestre</Label>
+                <Select
+                  value={String(trimestreNumero)}
+                  onValueChange={(v) => setTrimestreNumero(Number(v) as 1 | 2 | 3 | 4)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1º trimestre</SelectItem>
+                    <SelectItem value="2">2º trimestre</SelectItem>
+                    <SelectItem value="3">3º trimestre</SelectItem>
+                    <SelectItem value="4">4º trimestre</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Evolução da iniciativa neste trimestre</Label>
+              <Textarea
+                value={trimestreResumo}
+                onChange={(e) => setTrimestreResumo(e.target.value)}
+                rows={5}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setTrimestreOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={handleRegistrarTrimestre}>Salvar registro</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1510,6 +1510,32 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
 (() => {
   const byName = (name: string) => INITIAL_PROJECTS.find((p) => p.name === name)!;
 
+  // Evolução por trimestre — mesma solução dos projetos (ver
+  // ProjetoTrimestreRegistro/TrimestreRegistro), aplicada a todas as
+  // iniciativas já recebidas pelo Jurídico, com quantidades variadas (1 a 4)
+  // para demonstrar iniciativas em estágios diferentes de maturidade.
+  const TRIMESTRE_ETAPAS = [
+    (base: string) => `Início das atividades: ${base}`,
+    () =>
+      "Atividades em andamento, com os primeiros resultados preliminares sendo avaliados pela equipe técnica.",
+    () =>
+      "Ajustes realizados a partir dos resultados parciais obtidos, com adequações no cronograma e nos recursos alocados.",
+    () => "Consolidação dos resultados da iniciativa no período, com fechamento das atividades.",
+  ];
+  INITIAL_PROJECTS.filter((p) => p.controladoriaStatus === "enviada_juridico").forEach((p, idx) => {
+    const count = (idx % 4) + 1;
+    const ano = new Date(p.startDate).getFullYear();
+    const base = p.answers.met_2?.trim() || p.answers.inov_3?.trim() || "atividades da iniciativa";
+    p.trimestres = Array.from({ length: count }, (_, i) => ({
+      id: nextId("tri"),
+      ano,
+      trimestre: (i + 1) as 1 | 2 | 3 | 4,
+      resumo: TRIMESTRE_ETAPAS[i](base),
+      createdAt: daysAgo(90 - i * 20),
+      createdBy: p.responsible,
+    }));
+  });
+
   // Histórico demonstrativo mais rico, numa iniciativa do primeiro
   // agrupamento (cluster C) — mostra o trâmite completo com o Revisor e a
   // Controladoria antes de chegar ao Jurídico, incluindo as alterações de

@@ -241,6 +241,9 @@ export interface Project {
     responsavel: string;
     motivo: string;
   };
+  // Evolução da iniciativa organizada por trimestre, do ponto de vista do
+  // Jurídico — mesma solução usada nos projetos (ver TrimestreRegistro).
+  trimestres?: TrimestreRegistro[];
 }
 
 export type SectionKey =
@@ -572,11 +575,12 @@ export interface MctiSubmission {
 // desenvolvido pelo Jurídico até a submissão (externa) ao MCTI e o
 // acompanhamento das devolutivas.
 // Registro da evolução do projeto num trimestre específico — o projeto
-// continua sendo um único registro (não se cria um projeto por trimestre);
-// cada registro é uma "fotografia" do conteúdo naquele período, preservada
-// no histórico mesmo depois de um trimestre mais recente ser registrado (ver
-// escopo do Jurídico, "Organização trimestral dos projetos").
-export interface ProjetoTrimestreRegistro {
+// continua sendo um único registro (não se cria um projeto/iniciativa por
+// trimestre); cada registro é uma "fotografia" do conteúdo naquele período,
+// preservada no histórico mesmo depois de um trimestre mais recente ser
+// registrado (ver escopo do Jurídico, "Organização trimestral dos
+// projetos" — reaproveitado também nas iniciativas).
+export interface TrimestreRegistro {
   id: string;
   ano: number;
   trimestre: 1 | 2 | 3 | 4;
@@ -602,7 +606,7 @@ export interface JuridicoProjeto {
   finalizadoEm?: string;
   finalizadoPor?: string;
   submissions: MctiSubmission[];
-  // Evolução do projeto organizada por trimestre — ver ProjetoTrimestreRegistro.
-  trimestres: ProjetoTrimestreRegistro[];
+  // Evolução do projeto organizada por trimestre — ver TrimestreRegistro.
+  trimestres: TrimestreRegistro[];
   history: JuridicoHistoryEvent[];
 }

@@ -62,7 +62,7 @@ import {
   ROLE_USERS,
   type JuridicoProjeto,
   type Project,
-  type ProjetoTrimestreRegistro,
+  type TrimestreRegistro,
 } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -182,7 +182,7 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
     toast.success("Projeto reaberto para ajustes.");
   };
 
-  const handleAbrirTrimestre = (registro?: ProjetoTrimestreRegistro) => {
+  const handleAbrirTrimestre = (registro?: TrimestreRegistro) => {
     setTrimestreAno(registro?.ano ?? projeto.ano);
     setTrimestreNumero(registro?.trimestre ?? 1);
     setTrimestreResumo(registro?.resumo ?? "");

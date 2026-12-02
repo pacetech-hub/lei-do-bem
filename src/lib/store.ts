@@ -186,6 +186,13 @@ interface ProjectsState {
     registro: { ano: number; trimestre: 1 | 2 | 3 | 4; resumo: string },
     responsavel: string,
   ) => void;
+  // Mesma lógica de registrarTrimestreProjeto, aplicada à iniciativa (ver
+  // escopo do Jurídico, "Organização trimestral" — reaproveitada aqui).
+  registrarTrimestreIniciativa: (
+    projectId: string,
+    registro: { ano: number; trimestre: 1 | 2 | 3 | 4; resumo: string },
+    responsavel: string,
+  ) => void;
   addProjetoDocument: (projetoId: string, att: Attachment) => void;
   removeProjetoDocument: (projetoId: string, attId: string) => void;
   finalizarProjeto: (projetoId: string, responsavel: string) => void;
@@ -244,6 +251,68 @@ export const useProjectsStore = create<ProjectsState>()(
           projects: s.projects.map((p) =>
             p.id === id ? { ...p, ...patch, updatedAt: nowIso() } : p,
           ),
+        })),
+      registrarTrimestreIniciativa: (projectId, registro, responsavel) =>
+        set((s) => ({
+          projects: s.projects.map((p) => {
+            if (p.id !== projectId) return p;
+            const trimestresAtuais = p.trimestres ?? [];
+            const existente = trimestresAtuais.find(
+              (t) => t.ano === registro.ano && t.trimestre === registro.trimestre,
+            );
+            const label = `${registro.trimestre}º trimestre/${registro.ano}`;
+            if (existente) {
+              return {
+                ...p,
+                trimestres: trimestresAtuais.map((t) =>
+                  t.id === existente.id
+                    ? { ...t, resumo: registro.resumo, createdAt: nowIso(), createdBy: responsavel }
+                    : t,
+                ),
+                updatedAt: nowIso(),
+                controladoriaHistory: [
+                  ...(p.controladoriaHistory ?? []),
+                  {
+                    id: crypto.randomUUID(),
+                    date: nowIso(),
+                    actor: responsavel,
+                    description: `atualizou o registro do ${label}`,
+                    alteracoes: [
+                      {
+                        campo: `Resumo do ${label}`,
+                        valorAnterior: existente.resumo,
+                        novoValor: registro.resumo,
+                      },
+                    ],
+                  },
+                ],
+              };
+            }
+            return {
+              ...p,
+              trimestres: [
+                ...trimestresAtuais,
+                {
+                  id: crypto.randomUUID(),
+                  ano: registro.ano,
+                  trimestre: registro.trimestre,
+                  resumo: registro.resumo,
+                  createdAt: nowIso(),
+                  createdBy: responsavel,
+                },
+              ],
+              updatedAt: nowIso(),
+              controladoriaHistory: [
+                ...(p.controladoriaHistory ?? []),
+                {
+                  id: crypto.randomUUID(),
+                  date: nowIso(),
+                  actor: responsavel,
+                  description: `registrou a evolução do ${label}`,
+                },
+              ],
+            };
+          }),
         })),
       setAnswer: (id, questionId, value) =>
         set((s) => ({
