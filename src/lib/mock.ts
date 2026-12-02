@@ -1892,7 +1892,17 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       finalizadoEm,
       finalizadoPor: ROLE_USERS.juridico.name,
       submissions: [],
-      trimestres: [],
+      trimestres: [
+        {
+          id: nextId("tri"),
+          ano: 2025,
+          trimestre: 4,
+          resumo:
+            "Protocolo de geração de rótulos e validação RFID finalizado tecnicamente; projeto aguardando submissão ao MCTI.",
+          createdAt: daysAgo(20),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+      ],
       history: [
         seedHistory(
           ROLE_USERS.juridico.name,
@@ -1940,7 +1950,34 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       submissions: [
         { numero: 1, submittedAt: submissionDate, submittedBy: ROLE_USERS.juridico.name },
       ],
-      trimestres: [],
+      trimestres: [
+        {
+          id: nextId("tri"),
+          ano: 2026,
+          trimestre: 1,
+          resumo:
+            "Início dos ensaios comparativos entre o processo anterior e a solução em desenvolvimento, com definição dos recursos técnicos necessários.",
+          createdAt: daysAgo(35),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+        {
+          id: nextId("tri"),
+          ano: 2026,
+          trimestre: 2,
+          resumo:
+            "Avanço nos testes de validação de dados e ajustes no protocolo de integração RFID a partir dos primeiros resultados obtidos.",
+          createdAt: daysAgo(25),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+        {
+          id: nextId("tri"),
+          ano: 2026,
+          trimestre: 3,
+          resumo: "Projeto finalizado tecnicamente e submetido ao MCTI; aguardando devolutiva.",
+          createdAt: daysAgo(14),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+      ],
       history: [
         seedHistory(
           ROLE_USERS.juridico.name,
@@ -2009,7 +2046,26 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
             "O MCTI considerou insuficiente a comprovação do caráter inovador da câmara de testes frente ao estado da técnica apresentado.",
         },
       ],
-      trimestres: [],
+      trimestres: [
+        {
+          id: nextId("tri"),
+          ano: 2025,
+          trimestre: 2,
+          resumo:
+            "Desenvolvimento da câmara de testes climáticos acelerados, com definição dos parâmetros de ensaio e da equipe responsável.",
+          createdAt: daysAgo(60),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+        {
+          id: nextId("tri"),
+          ano: 2025,
+          trimestre: 3,
+          resumo:
+            "Projeto finalizado e submetido ao MCTI; devolutiva recebida apontando necessidade de melhor comprovação do caráter inovador frente ao estado da técnica.",
+          createdAt: daysAgo(53),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+      ],
       history: [
         seedHistory(
           ROLE_USERS.juridico.name,
@@ -2085,7 +2141,44 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
             "O MCTI aprovou integralmente o projeto, reconhecendo o caráter inovador das atividades apresentadas.",
         },
       ],
-      trimestres: [],
+      trimestres: [
+        {
+          id: nextId("tri"),
+          ano: anoAtual,
+          trimestre: 1,
+          resumo:
+            "Início da avaliação de robótica colaborativa aplicada ao picking, com definição da equipe e dos recursos de automação necessários.",
+          createdAt: daysAgo(80),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+        {
+          id: nextId("tri"),
+          ano: anoAtual,
+          trimestre: 2,
+          resumo:
+            "Testes com o braço robótico colaborativo avançaram, com calibração das garras e integração inicial ao sistema de gestão de armazém.",
+          createdAt: daysAgo(60),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+        {
+          id: nextId("tri"),
+          ano: anoAtual,
+          trimestre: 3,
+          resumo:
+            "Projeto finalizado tecnicamente e submetido ao MCTI, consolidando os resultados obtidos nos testes de campo.",
+          createdAt: daysAgo(40),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+        {
+          id: nextId("tri"),
+          ano: anoAtual,
+          trimestre: 4,
+          resumo:
+            "Devolutiva do MCTI recebida com aprovação integral do projeto; consolidação final das informações técnicas e financeiras do período.",
+          createdAt: daysAgo(5),
+          createdBy: ROLE_USERS.juridico.name,
+        },
+      ],
       history: [
         seedHistory(
           ROLE_USERS.juridico.name,
