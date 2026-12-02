@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Eye, Plus, Sparkles } from "lucide-react";
+import { ChevronRight, Plus, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useProjectsStore } from "@/lib/store";
@@ -53,46 +53,50 @@ export function JuridicoAgrupamentosList() {
           manualmente ou a partir de uma sugestão da IA.
         </p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="divide-y divide-border rounded-lg border border-border bg-surface">
           {cards.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col rounded-lg border border-border bg-surface p-5"
-            >
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-foreground">{item.name}</h3>
-                {item.aiSuggested && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                    <Sparkles className="size-3" /> Sugestão de IA
-                  </span>
-                )}
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">{item.resumo}</p>
-              <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <dt className="text-muted-foreground">Iniciativas relacionadas</dt>
-                  <dd className="font-medium text-foreground">{item.iniciativaCount}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Valor financeiro total</dt>
-                  <dd className="font-medium text-foreground">{brl(item.valorTotal)}</dd>
-                </div>
-                <div className="col-span-2">
-                  <dt className="text-muted-foreground">Diretorias envolvidas</dt>
-                  <dd className="font-medium text-foreground">
-                    {item.diretorias.join(", ") || "—"}
-                  </dd>
-                </div>
-              </dl>
-              <Button
-                size="sm"
-                className="mt-4 gap-2"
-                onClick={() =>
-                  navigate({ to: "/juridico/agrupamentos/$id", params: { id: item.id } })
+              role="button"
+              tabIndex={0}
+              onClick={() =>
+                navigate({ to: "/juridico/agrupamentos/$id", params: { id: item.id } })
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  navigate({ to: "/juridico/agrupamentos/$id", params: { id: item.id } });
                 }
-              >
-                <Eye className="size-4" /> Abrir
-              </Button>
+              }}
+              className="group flex cursor-pointer items-center gap-4 p-5 hover:bg-surface-muted/40"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">{item.name}</h3>
+                  {item.aiSuggested && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      <Sparkles className="size-3" /> Sugestão de IA
+                    </span>
+                  )}
+                </div>
+                <p className="line-clamp-1 text-sm text-muted-foreground">{item.resumo}</p>
+                <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs">
+                  <span className="text-muted-foreground">
+                    Iniciativas relacionadas:{" "}
+                    <span className="font-medium text-foreground">{item.iniciativaCount}</span>
+                  </span>
+                  <span className="text-muted-foreground">
+                    Valor financeiro total:{" "}
+                    <span className="font-medium text-foreground">{brl(item.valorTotal)}</span>
+                  </span>
+                  <span className="text-muted-foreground">
+                    Diretorias envolvidas:{" "}
+                    <span className="font-medium text-foreground">
+                      {item.diretorias.join(", ") || "—"}
+                    </span>
+                  </span>
+                </div>
+              </div>
+              <ChevronRight className="size-4 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary" />
             </div>
           ))}
         </div>
