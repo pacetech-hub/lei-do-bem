@@ -79,10 +79,8 @@ function QAList({
         const answer = project.answers[q.id];
         return (
           <div key={q.id}>
-            <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              {q.label}
-            </dt>
-            <dd className="mt-1 text-sm text-foreground">
+            <dt className="text-xs text-muted-foreground">{q.label}</dt>
+            <dd className="mt-1 text-sm font-medium text-foreground">
               {answer?.trim() ? (
                 answer
               ) : (
@@ -376,7 +374,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               </AccordionItem>
 
               <AccordionItem value="despesas">
-                <AccordionTrigger>Despesas</AccordionTrigger>
+                <AccordionTrigger>Despesas e Recursos</AccordionTrigger>
                 <AccordionContent>
                   {despesas.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Nenhuma despesa lançada.</p>
@@ -409,25 +407,23 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
                   <p className="mt-3 text-sm font-medium text-foreground">
                     Total considerado: {brl(valorConsiderado(project))}
                   </p>
-                </AccordionContent>
-              </AccordionItem>
 
-              <AccordionItem value="recursos">
-                <AccordionTrigger>Recursos</AccordionTrigger>
-                <AccordionContent>
-                  {project.resources.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Nenhum recurso cadastrado.</p>
-                  ) : (
-                    <ul className="space-y-1 text-sm text-foreground">
-                      {project.resources.map((r) => (
-                        <li key={r.id}>
-                          {r.name}
-                          {r.role ? ` — ${r.role}` : ""} · {r.area}
-                          {!r.active && " (inativo)"}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  <div className="mt-5 border-t border-border pt-4">
+                    <div className="mb-2 text-xs text-muted-foreground">Recursos</div>
+                    {project.resources.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Nenhum recurso cadastrado.</p>
+                    ) : (
+                      <ul className="space-y-1 text-sm text-foreground">
+                        {project.resources.map((r) => (
+                          <li key={r.id}>
+                            {r.name}
+                            {r.role ? ` — ${r.role}` : ""} · {r.area}
+                            {!r.active && " (inativo)"}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
