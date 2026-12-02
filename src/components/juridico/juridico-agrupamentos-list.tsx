@@ -53,7 +53,7 @@ export function JuridicoAgrupamentosList() {
           manualmente ou a partir de uma sugestão da IA.
         </p>
       ) : (
-        <div className="divide-y divide-border rounded-lg border border-border bg-surface">
+        <div className="space-y-3">
           {cards.map((item) => (
             <div
               key={item.id}
@@ -67,7 +67,7 @@ export function JuridicoAgrupamentosList() {
                   navigate({ to: "/juridico/agrupamentos/$id", params: { id: item.id } });
                 }
               }}
-              className="group flex cursor-pointer items-center gap-4 p-5 hover:bg-surface-muted/40"
+              className="group flex cursor-pointer items-center gap-4 rounded-lg border border-border bg-surface p-5 transition-colors hover:border-primary/40 hover:bg-surface-muted/40"
             >
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex items-center gap-2">
