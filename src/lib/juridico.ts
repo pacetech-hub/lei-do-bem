@@ -5,8 +5,27 @@ import type {
   PreProjeto,
   Project,
   ProjetoSection,
+  TrimestreRegistro,
 } from "./types";
 import { PROJETO_SECTION_LABELS } from "./types";
+
+// Sempre devolve os 4 trimestres (1º a 4º) do ano de referência — o mais
+// recente entre os registros existentes, ou o ano informado quando ainda não
+// há nenhum — mesmo que alguns ainda não tenham registro (ver escopo do
+// Jurídico, "Organização trimestral"). Usado tanto em projetos quanto em
+// iniciativas.
+export function trimestreSlots(
+  registros: TrimestreRegistro[],
+  anoPadrao: number,
+): { ano: number; trimestre: 1 | 2 | 3 | 4; registro?: TrimestreRegistro }[] {
+  const ano = registros.length > 0 ? Math.max(...registros.map((r) => r.ano)) : anoPadrao;
+  const trimestres: (1 | 2 | 3 | 4)[] = [1, 2, 3, 4];
+  return trimestres.map((trimestre) => ({
+    ano,
+    trimestre,
+    registro: registros.find((r) => r.ano === ano && r.trimestre === trimestre),
+  }));
+}
 
 // Iniciativas que já concluíram a análise da Controladoria e chegaram ao
 // Jurídico — chegam continuamente, nunca separadas por trimestre/ciclo (ver

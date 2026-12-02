@@ -54,7 +54,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useProjectsStore } from "@/lib/store";
-import { diretoriasDoAgrupamento, valorTotalIniciativas } from "@/lib/juridico";
+import { diretoriasDoAgrupamento, trimestreSlots, valorTotalIniciativas } from "@/lib/juridico";
 import { ProjetoStatusBadge } from "@/components/juridico/juridico-status-badge";
 import { JuridicoHistoryDrawer } from "@/components/juridico/juridico-history-drawer";
 import { IniciativaDetailSheet } from "@/components/juridico/iniciativa-detail-sheet";
@@ -109,9 +109,9 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
   const [trimestreNumero, setTrimestreNumero] = useState<1 | 2 | 3 | 4>(1);
   const [trimestreResumo, setTrimestreResumo] = useState("");
 
-  const trimestresOrdenados = useMemo(
-    () => [...projeto.trimestres].sort((a, b) => b.ano - a.ano || b.trimestre - a.trimestre),
-    [projeto.trimestres],
+  const trimestreSlotsAtuais = useMemo(
+    () => trimestreSlots(projeto.trimestres, projeto.ano),
+    [projeto.trimestres, projeto.ano],
   );
   const proximaSubmissaoNumero = (projeto.submissions.length + 1) as 1 | 2;
   const podeRegistrarSubmissao =
@@ -182,9 +182,13 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
     toast.success("Projeto reaberto para ajustes.");
   };
 
-  const handleAbrirTrimestre = (registro?: TrimestreRegistro) => {
-    setTrimestreAno(registro?.ano ?? projeto.ano);
-    setTrimestreNumero(registro?.trimestre ?? 1);
+  const handleAbrirTrimestre = (
+    ano: number,
+    trimestre: 1 | 2 | 3 | 4,
+    registro?: TrimestreRegistro,
+  ) => {
+    setTrimestreAno(ano);
+    setTrimestreNumero(trimestre);
     setTrimestreResumo(registro?.resumo ?? "");
     setTrimestreOpen(true);
   };
@@ -363,41 +367,56 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
               size="sm"
               variant="outline"
               className="gap-2"
-              onClick={() => handleAbrirTrimestre()}
+              onClick={() => handleAbrirTrimestre(trimestreSlotsAtuais[0].ano + 1, 1)}
             >
-              <Plus className="size-3.5" /> Registrar trimestre
+              <Plus className="size-3.5" /> Registrar outro ano
             </Button>
           </div>
-          {trimestresOrdenados.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nenhum registro de trimestre ainda. Use "Registrar trimestre" para documentar a
-              evolução do projeto no período atual.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {trimestresOrdenados.map((t) => (
-                <div key={t.id} className="rounded-md border border-border p-3 text-sm">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {trimestreSlotsAtuais.map((slot) =>
+              slot.registro ? (
+                <div key={slot.trimestre} className="rounded-md border border-border p-3 text-sm">
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="font-medium text-foreground">
-                      {t.trimestre}º trimestre/{t.ano}
+                      {slot.trimestre}º trimestre/{slot.ano}
                     </span>
                     <Button
                       size="sm"
                       variant="ghost"
                       className="h-7 px-2 text-xs"
-                      onClick={() => handleAbrirTrimestre(t)}
+                      onClick={() => handleAbrirTrimestre(slot.ano, slot.trimestre, slot.registro)}
                     >
                       Atualizar
                     </Button>
                   </div>
-                  <p className="text-foreground">{t.resumo}</p>
+                  <p className="text-foreground">{slot.registro.resumo}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Registrado por {t.createdBy} em {fmtDate(t.createdAt)}
+                    Registrado por {slot.registro.createdBy} em {fmtDate(slot.registro.createdAt)}
                   </p>
                 </div>
-              ))}
-            </div>
-          )}
+              ) : (
+                <div
+                  key={slot.trimestre}
+                  className="rounded-md border border-dashed border-border p-3 text-sm"
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="font-medium text-muted-foreground">
+                      {slot.trimestre}º trimestre/{slot.ano}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => handleAbrirTrimestre(slot.ano, slot.trimestre)}
+                    >
+                      Registrar
+                    </Button>
+                  </div>
+                  <p className="text-muted-foreground">Nenhum registro para este trimestre.</p>
+                </div>
+              ),
+            )}
+          </div>
         </section>
 
         {/* Documentos e evidências */}

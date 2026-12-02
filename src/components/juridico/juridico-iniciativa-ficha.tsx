@@ -53,6 +53,7 @@ import {
   agrupamentoFor,
   iniciativaAtualizadaAposAgrupamento,
   iniciativaValor,
+  trimestreSlots,
 } from "@/lib/juridico";
 import {
   QUESTIONS_BARREIRAS,
@@ -60,7 +61,6 @@ import {
   QUESTIONS_METODOLOGIA,
   ROLE_USERS,
   type Project,
-  type TrimestreRegistro,
 } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -106,8 +106,9 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
   const history = [...(project.controladoriaHistory ?? [])].sort(
     (a, b) => +new Date(b.date) - +new Date(a.date),
   );
-  const trimestresOrdenados = [...(project.trimestres ?? [])].sort(
-    (a, b) => b.ano - a.ano || b.trimestre - a.trimestre,
+  const trimestreSlotsAtuais = trimestreSlots(
+    project.trimestres ?? [],
+    new Date(project.startDate).getFullYear(),
   );
   const atualizacao = iniciativaAtualizadaAposAgrupamento(project, agrupamentos);
 
@@ -169,10 +170,10 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
     toast.success("Revisão de valor financeiro solicitada.");
   };
 
-  const handleAbrirTrimestre = (registro?: TrimestreRegistro) => {
-    setTrimestreAno(registro?.ano ?? new Date(project.startDate).getFullYear());
-    setTrimestreNumero(registro?.trimestre ?? 1);
-    setTrimestreResumo(registro?.resumo ?? "");
+  const handleAbrirTrimestre = (ano: number, trimestre: 1 | 2 | 3 | 4, resumo?: string) => {
+    setTrimestreAno(ano);
+    setTrimestreNumero(trimestre);
+    setTrimestreResumo(resumo ?? "");
     setTrimestreOpen(true);
   };
 
@@ -442,41 +443,58 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               size="sm"
               variant="outline"
               className="gap-2"
-              onClick={() => handleAbrirTrimestre()}
+              onClick={() => handleAbrirTrimestre(trimestreSlotsAtuais[0].ano + 1, 1)}
             >
-              <Plus className="size-3.5" /> Registrar trimestre
+              <Plus className="size-3.5" /> Registrar outro ano
             </Button>
           </div>
-          {trimestresOrdenados.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nenhum registro de trimestre ainda. Use "Registrar trimestre" para documentar a
-              evolução da iniciativa no período atual.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {trimestresOrdenados.map((t) => (
-                <div key={t.id} className="rounded-md border border-border p-3 text-sm">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {trimestreSlotsAtuais.map((slot) =>
+              slot.registro ? (
+                <div key={slot.trimestre} className="rounded-md border border-border p-3 text-sm">
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="font-medium text-foreground">
-                      {t.trimestre}º trimestre/{t.ano}
+                      {slot.trimestre}º trimestre/{slot.ano}
                     </span>
                     <Button
                       size="sm"
                       variant="ghost"
                       className="h-7 px-2 text-xs"
-                      onClick={() => handleAbrirTrimestre(t)}
+                      onClick={() =>
+                        handleAbrirTrimestre(slot.ano, slot.trimestre, slot.registro?.resumo)
+                      }
                     >
                       Atualizar
                     </Button>
                   </div>
-                  <p className="text-foreground">{t.resumo}</p>
+                  <p className="text-foreground">{slot.registro.resumo}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Registrado por {t.createdBy} em {fmtDate(t.createdAt)}
+                    Registrado por {slot.registro.createdBy} em {fmtDate(slot.registro.createdAt)}
                   </p>
                 </div>
-              ))}
-            </div>
-          )}
+              ) : (
+                <div
+                  key={slot.trimestre}
+                  className="rounded-md border border-dashed border-border p-3 text-sm"
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="font-medium text-muted-foreground">
+                      {slot.trimestre}º trimestre/{slot.ano}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => handleAbrirTrimestre(slot.ano, slot.trimestre)}
+                    >
+                      Registrar
+                    </Button>
+                  </div>
+                  <p className="text-muted-foreground">Nenhum registro para este trimestre.</p>
+                </div>
+              ),
+            )}
+          </div>
         </section>
 
         {/* 3. Histórico */}
