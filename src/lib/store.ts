@@ -175,7 +175,6 @@ interface ProjectsState {
     comite?: string,
   ) => string | undefined;
   updateProjetoSection: (projetoId: string, sectionKey: string, content: string) => void;
-  addProjetoSection: (projetoId: string, label: string, content?: string) => void;
   // Cria ou atualiza o registro de um trimestre específico do projeto — se já
   // existir um registro para o mesmo ano+trimestre, atualiza (registrando a
   // alteração campo a campo no histórico); caso contrário, cria um novo,
@@ -713,7 +712,12 @@ export const useProjectsStore = create<ProjectsState>()(
               identificacao: gerarIdentificacaoProjeto(preProjeto.ano, s.juridicoProjetos),
               ano: preProjeto.ano,
               objetivos: preProjeto.objetivoPrincipal,
-              sections: gerarSecoesProjeto(preProjeto),
+              sections: gerarSecoesProjeto(
+                preProjeto,
+                (agrupamento?.iniciativaIds ?? [])
+                  .map((id) => s.projects.find((p) => p.id === id))
+                  .filter((p): p is Project => !!p),
+              ),
               documents: [],
               status: "em_elaboracao",
               createdAt: now,
@@ -758,25 +762,6 @@ export const useProjectsStore = create<ProjectsState>()(
                     sec.key === sectionKey ? { ...sec, content } : sec,
                   ),
                   updatedAt: nowIso(),
-                }
-              : p,
-          ),
-        })),
-      addProjetoSection: (projetoId, label, content = "") =>
-        set((s) => ({
-          juridicoProjetos: s.juridicoProjetos.map((p) =>
-            p.id === projetoId
-              ? {
-                  ...p,
-                  sections: [...p.sections, { key: crypto.randomUUID(), label, content }],
-                  updatedAt: nowIso(),
-                  history: [
-                    ...p.history,
-                    juridicoHistoryEvent(
-                      ROLE_USERS.juridico.name,
-                      `incluiu a seção "${label}" no conteúdo do projeto`,
-                    ),
-                  ],
                 }
               : p,
           ),

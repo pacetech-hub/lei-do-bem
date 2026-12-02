@@ -554,15 +554,20 @@ export interface ProjetoSection {
   content: string;
 }
 
-// Seções padrão sugeridas pela IA para o conteúdo do projeto — pré-geradas a
-// partir do pré-projeto (ver lib/juridico.ts: gerarSecoesProjeto). O Jurídico
-// pode editar o conteúdo de qualquer uma e incluir novas seções livremente.
+// Seções do conteúdo do projeto — as mesmas etapas usadas no preenchimento
+// pelos demais usuários (ver SECTIONS acima), com conteúdo pré-gerado a
+// partir do pré-projeto e das iniciativas de origem (ver lib/juridico.ts:
+// gerarSecoesProjeto). O Jurídico edita livremente ou pede uma nova
+// sugestão da IA para qualquer etapa.
 export const PROJETO_SECTION_LABELS: Record<string, string> = {
-  problema: "Problema ou oportunidade identificada",
-  objetivo: "Objetivo principal",
-  proposta: "Proposta de inovação",
-  atividades: "Atividades de inovação envolvidas",
-  resultados: "Resultados esperados",
+  gerais: "Informações Gerais",
+  inovador: "Elemento Tecnologicamente Novo ou Inovador",
+  barreiras: "Barreiras e Desafios Tecnológicos",
+  metodologia: "Metodologia e Métodos Utilizados",
+  evidencias: "Evidências",
+  recursos: "Recursos",
+  despesas: "Despesas",
+  revisao: "Revisão Final",
 };
 
 // Cada projeto pode ter no máximo duas submissões ao MCTI (ver regra

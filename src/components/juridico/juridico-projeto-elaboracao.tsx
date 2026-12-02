@@ -8,9 +8,11 @@ import {
   CheckCircle2,
   Eye,
   FileStack,
+  FileText,
   Plus,
   RotateCcw,
   Send,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -54,7 +56,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useProjectsStore } from "@/lib/store";
-import { diretoriasDoAgrupamento, trimestreSlots, valorTotalIniciativas } from "@/lib/juridico";
+import {
+  diretoriasDoAgrupamento,
+  gerarSecoesProjeto,
+  trimestreSlots,
+  valorTotalIniciativas,
+} from "@/lib/juridico";
 import { ProjetoStatusBadge } from "@/components/juridico/juridico-status-badge";
 import { JuridicoHistoryDrawer } from "@/components/juridico/juridico-history-drawer";
 import { IniciativaDetailSheet } from "@/components/juridico/iniciativa-detail-sheet";
@@ -75,7 +82,6 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
   const preProjetos = useProjectsStore((s) => s.preProjetos);
   const agrupamentos = useProjectsStore((s) => s.agrupamentos);
   const updateProjetoSection = useProjectsStore((s) => s.updateProjetoSection);
-  const addProjetoSection = useProjectsStore((s) => s.addProjetoSection);
   const registrarTrimestreProjeto = useProjectsStore((s) => s.registrarTrimestreProjeto);
   const addProjetoDocument = useProjectsStore((s) => s.addProjetoDocument);
   const removeProjetoDocument = useProjectsStore((s) => s.removeProjetoDocument);
@@ -96,10 +102,12 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
   const valorTotal = valorTotalIniciativas(projeto.iniciativaIds, projects);
 
   const [detailProject, setDetailProject] = useState<Project | null>(null);
-  const [newSectionOpen, setNewSectionOpen] = useState(false);
-  const [newSectionLabel, setNewSectionLabel] = useState("");
+  const [sectionValues, setSectionValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(projeto.sections.map((sec) => [sec.key, sec.content])),
+  );
   const [docName, setDocName] = useState("");
   const [finalizarOpen, setFinalizarOpen] = useState(false);
+  const [verVersaoOpen, setVerVersaoOpen] = useState(false);
   const [submissaoOpen, setSubmissaoOpen] = useState(false);
   const [dataSubmissao, setDataSubmissao] = useState(todayInputValue());
   const [confirmoEnvio, setConfirmoEnvio] = useState(false);
@@ -122,16 +130,22 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
     updateProjetoSection(projeto.id, key, content);
   };
 
-  const handleIncluirSecao = () => {
-    if (!newSectionLabel.trim()) {
-      toast.error("Informe um título para a nova seção.");
+  const handleMelhorarComIa = (key: string) => {
+    if (!preProjeto) {
+      toast.error("Pré-projeto de origem não encontrado.");
       return;
     }
-    addProjetoSection(projeto.id, newSectionLabel.trim());
-    setNewSectionLabel("");
-    setNewSectionOpen(false);
-    toast.success("Seção incluída.");
+    const sugestao = gerarSecoesProjeto(preProjeto, membros).find((sec) => sec.key === key);
+    if (!sugestao) return;
+    setSectionValues((v) => ({ ...v, [key]: sugestao.content }));
+    updateProjetoSection(projeto.id, key, sugestao.content);
+    toast.success("Sugestão da IA aplicada.");
   };
+
+  const versaoFinalTexto = projeto.sections
+    .map((sec) => sectionValues[sec.key] ?? sec.content)
+    .filter((c) => c.trim() !== "")
+    .join("\n\n");
 
   const handleUpload = () => {
     if (!docName.trim()) {
@@ -227,8 +241,8 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
           </div>
           <div className="flex flex-wrap gap-2">
             {projeto.status === "em_elaboracao" && (
-              <Button className="gap-2" onClick={() => setFinalizarOpen(true)}>
-                <CheckCircle2 className="size-4" /> Finalizar projeto
+              <Button variant="outline" className="gap-2" onClick={() => setVerVersaoOpen(true)}>
+                <FileText className="size-4" /> Ver versão final
               </Button>
             )}
             {podeRegistrarSubmissao && (
@@ -328,25 +342,27 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
           </ul>
         </section>
 
-        {/* Conteúdo do projeto */}
+        {/* Conteúdo do projeto — organizado pelas mesmas etapas usadas no
+            preenchimento pelos demais usuários (ver SECTIONS em types.ts) */}
         <section className="mb-6 rounded-lg border border-border bg-surface p-5">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-foreground">Conteúdo do projeto</h2>
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-2"
-              onClick={() => setNewSectionOpen(true)}
-            >
-              <Plus className="size-3.5" /> Incluir seção
-            </Button>
-          </div>
-          <div className="space-y-4">
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Conteúdo do projeto</h2>
+          <div className="space-y-5">
             {projeto.sections.map((sec) => (
               <div key={sec.key} className="space-y-2">
-                <Label>{sec.label}</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label>{sec.label}</Label>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => handleMelhorarComIa(sec.key)}
+                  >
+                    <Sparkles className="size-3.5" /> Melhorar com IA
+                  </Button>
+                </div>
                 <Textarea
-                  defaultValue={sec.content}
+                  value={sectionValues[sec.key] ?? ""}
+                  onChange={(e) => setSectionValues((v) => ({ ...v, [sec.key]: e.target.value }))}
                   rows={4}
                   onBlur={(e) => handleSalvarSection(sec.key, e.target.value)}
                 />
@@ -516,23 +532,30 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
         </section>
       </main>
 
-      <Dialog open={newSectionOpen} onOpenChange={setNewSectionOpen}>
-        <DialogContent>
+      <Dialog open={verVersaoOpen} onOpenChange={setVerVersaoOpen}>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Incluir nova seção</DialogTitle>
+            <DialogTitle>Versão final do projeto</DialogTitle>
             <DialogDescription>
-              Adicione um novo bloco de conteúdo ao projeto, além dos sugeridos pela IA.
+              Revise o conteúdo completo, em texto corrido, antes de finalizar o projeto.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label>Título da seção</Label>
-            <Input value={newSectionLabel} onChange={(e) => setNewSectionLabel(e.target.value)} />
+          <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+            {versaoFinalTexto || "Nenhum conteúdo preenchido ainda."}
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setNewSectionOpen(false)}>
-              Cancelar
+            <Button variant="ghost" onClick={() => setVerVersaoOpen(false)}>
+              Fechar
             </Button>
-            <Button onClick={handleIncluirSecao}>Incluir seção</Button>
+            <Button
+              className="gap-2"
+              onClick={() => {
+                setVerVersaoOpen(false);
+                setFinalizarOpen(true);
+              }}
+            >
+              <CheckCircle2 className="size-4" /> Finalizar projeto
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -385,29 +385,58 @@ export function gerarPreProjetoConteudo(
 
 // Seções iniciais do conteúdo do projeto, geradas a partir do pré-projeto
 // aprovado — o Jurídico edita, complementa e pode incluir novas seções.
-export function gerarSecoesProjeto(preProjeto: PreProjeto): ProjetoSection[] {
+const brlSecoes = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+// Gera o conteúdo inicial por etapa — as mesmas etapas usadas no
+// preenchimento pelos demais usuários (ver SECTIONS em types.ts), para que o
+// conteúdo final do projeto fique organizado na mesma linguagem. O Jurídico
+// pode editar qualquer etapa ou pedir uma nova sugestão da IA para ela (ver
+// "Melhorar com IA" em juridico-projeto-elaboracao.tsx).
+export function gerarSecoesProjeto(preProjeto: PreProjeto, membros: Project[]): ProjetoSection[] {
+  const diretorias = Array.from(new Set(membros.map((p) => p.area)));
+  const valorTotal = membros.reduce((sum, p) => sum + iniciativaValor(p), 0);
+  const evidencias = membros.flatMap((p) => p.attachments._evidencias ?? []);
+  const recursosAtivos = membros.flatMap((p) => p.resources.filter((r) => r.active));
+
   return [
-    { key: "problema", label: PROJETO_SECTION_LABELS.problema, content: preProjeto.problema },
+    { key: "gerais", label: PROJETO_SECTION_LABELS.gerais, content: preProjeto.resumoExecutivo },
     {
-      key: "objetivo",
-      label: PROJETO_SECTION_LABELS.objetivo,
-      content: preProjeto.objetivoPrincipal,
+      key: "inovador",
+      label: PROJETO_SECTION_LABELS.inovador,
+      content: [preProjeto.elementoInovador, preProjeto.propostaInovacao].filter(Boolean).join(" "),
     },
+    { key: "barreiras", label: PROJETO_SECTION_LABELS.barreiras, content: preProjeto.barreiras },
     {
-      key: "proposta",
-      label: PROJETO_SECTION_LABELS.proposta,
-      content: preProjeto.propostaInovacao,
-    },
-    {
-      key: "atividades",
-      label: PROJETO_SECTION_LABELS.atividades,
+      key: "metodologia",
+      label: PROJETO_SECTION_LABELS.metodologia,
       content: preProjeto.atividadesInovacao,
     },
     {
-      key: "resultados",
-      label: PROJETO_SECTION_LABELS.resultados,
-      content: preProjeto.resultadosEsperados,
+      key: "evidencias",
+      label: PROJETO_SECTION_LABELS.evidencias,
+      content:
+        evidencias.length > 0
+          ? `${evidencias.length} documento(s) anexado(s) pelas iniciativas de origem: ${evidencias
+              .map((a) => a.name)
+              .join(", ")}.`
+          : "Nenhum documento anexado pelas iniciativas de origem até o momento.",
     },
+    {
+      key: "recursos",
+      label: PROJETO_SECTION_LABELS.recursos,
+      content:
+        recursosAtivos.length > 0
+          ? `Equipe envolvida: ${recursosAtivos
+              .map((r) => `${r.name}${r.role ? ` (${r.role})` : ""}`)
+              .join(", ")}.`
+          : "Nenhum recurso ativo informado pelas iniciativas de origem.",
+    },
+    {
+      key: "despesas",
+      label: PROJETO_SECTION_LABELS.despesas,
+      content: `Valor financeiro total consolidado de ${brlSecoes(valorTotal)}, referente a ${membros.length} ${membros.length === 1 ? "iniciativa" : "iniciativas"} das Diretorias ${diretorias.join(", ") || "não informadas"}.`,
+    },
+    { key: "revisao", label: PROJETO_SECTION_LABELS.revisao, content: "" },
   ];
 }
 

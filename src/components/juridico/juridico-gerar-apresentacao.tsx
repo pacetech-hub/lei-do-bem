@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, Check, Download, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useProjectsStore } from "@/lib/store";
-import { gerarSlides } from "@/lib/apresentacao";
+import { gerarSlides, type SlideContent } from "@/lib/apresentacao";
 import type { PreProjeto, Project } from "@/lib/types";
 
 export function JuridicoGerarApresentacao({ preProjeto }: { preProjeto: PreProjeto }) {
@@ -18,11 +21,19 @@ export function JuridicoGerarApresentacao({ preProjeto }: { preProjeto: PreProje
       iniciativaIds.map((id) => projects.find((p) => p.id === id)).filter((p): p is Project => !!p),
     [iniciativaIds, projects],
   );
-  const slides = useMemo(
-    () => gerarSlides(preProjeto, agrupamento, membros),
-    [preProjeto, agrupamento, membros],
+  // Estado local editável — parte da sugestão gerada pela IA, mas o usuário
+  // pode ajustar pontos antes de gerar o arquivo (ver escopo do Jurídico,
+  // "Gerar apresentação"). Os campos ficam fechados por padrão, só viram
+  // editáveis ao clicar no ícone de editar do slide.
+  const [slides, setSlides] = useState<SlideContent[]>(() =>
+    gerarSlides(preProjeto, agrupamento, membros),
   );
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [gerando, setGerando] = useState(false);
+
+  const updateSlide = (index: number, patch: Partial<SlideContent>) => {
+    setSlides((s) => s.map((slide, i) => (i === index ? { ...slide, ...patch } : slide)));
+  };
 
   const handleGerarPptx = async () => {
     setGerando(true);
@@ -79,24 +90,74 @@ export function JuridicoGerarApresentacao({ preProjeto }: { preProjeto: PreProje
       </div>
 
       <div className="mb-6 space-y-3">
-        {slides.map((slide, i) => (
-          <div key={i} className="rounded-lg border border-border bg-surface p-4">
-            <div className="mb-1 flex items-center gap-2">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
-                {i + 1}
-              </span>
-              <h2 className="text-sm font-semibold text-foreground">{slide.title}</h2>
+        {slides.map((slide, i) => {
+          const editing = editingIndex === i;
+          return (
+            <div key={i} className="rounded-lg border border-border bg-surface p-4">
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
+                    {i + 1}
+                  </span>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    {editing ? "Editando slide" : slide.title}
+                  </h2>
+                </div>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+                  onClick={() => setEditingIndex(editing ? null : i)}
+                >
+                  {editing ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
+                </Button>
+              </div>
+
+              {editing ? (
+                <div className="space-y-3 pl-8">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Título</Label>
+                    <Input
+                      value={slide.title}
+                      onChange={(e) => updateSlide(i, { title: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Subtítulo</Label>
+                    <Input
+                      value={slide.subtitle ?? ""}
+                      onChange={(e) => updateSlide(i, { subtitle: e.target.value || undefined })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Pontos (um por linha)</Label>
+                    <Textarea
+                      value={slide.bullets.join("\n")}
+                      onChange={(e) =>
+                        updateSlide(i, {
+                          bullets: e.target.value.split("\n").filter((b) => b.trim() !== ""),
+                        })
+                      }
+                      rows={Math.max(4, slide.bullets.length)}
+                      className="resize-y"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {slide.subtitle && (
+                    <p className="mb-2 pl-8 text-xs text-muted-foreground">{slide.subtitle}</p>
+                  )}
+                  <ul className="list-disc space-y-1 pl-9 text-sm leading-relaxed text-foreground">
+                    {slide.bullets.map((b, j) => (
+                      <li key={j}>{b}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
-            {slide.subtitle && (
-              <p className="mb-2 pl-8 text-xs text-muted-foreground">{slide.subtitle}</p>
-            )}
-            <ul className="list-disc space-y-1 pl-9 text-sm leading-relaxed text-foreground">
-              {slide.bullets.map((b, j) => (
-                <li key={j}>{b}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="flex justify-end">

@@ -1905,7 +1905,10 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
     identificacao: gerarIdentificacaoProjeto(2025, INITIAL_JURIDICO_PROJETOS),
     ano: 2025,
     objetivos: preProjetoC.objetivoPrincipal,
-    sections: gerarSecoesProjeto(preProjetoC),
+    sections: gerarSecoesProjeto(
+      preProjetoC,
+      clusterC.map((id) => INITIAL_PROJECTS.find((p) => p.id === id)!),
+    ),
     documents: [],
     status: "em_elaboracao",
     createdAt: daysAgo(20),
@@ -2034,7 +2037,9 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       identificacao: gerarIdentificacaoProjeto(2025, INITIAL_JURIDICO_PROJETOS),
       ano: 2025,
       objetivos: preProjeto.objetivoPrincipal,
-      sections: gerarSecoesProjeto(preProjeto),
+      sections: gerarSecoesProjeto(preProjeto, [
+        INITIAL_PROJECTS.find((p) => p.id === protocoloId)!,
+      ]),
       documents: [
         {
           id: nextId("att"),
@@ -2099,7 +2104,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       identificacao: gerarIdentificacaoProjeto(2026, INITIAL_JURIDICO_PROJETOS),
       ano: 2026,
       objetivos: preProjeto.objetivoPrincipal,
-      sections: gerarSecoesProjeto(preProjeto),
+      sections: gerarSecoesProjeto(preProjeto, [INITIAL_PROJECTS.find((p) => p.id === reatorId)!]),
       documents: [],
       status: "submetido_mcti",
       createdAt: daysAgo(40),
@@ -2177,7 +2182,9 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       identificacao: gerarIdentificacaoProjeto(2025, INITIAL_JURIDICO_PROJETOS),
       ano: 2025,
       objetivos: preProjeto.objetivoPrincipal,
-      sections: gerarSecoesProjeto(preProjeto),
+      sections: gerarSecoesProjeto(preProjeto, [
+        INITIAL_PROJECTS.find((p) => p.id === climaticosId)!,
+      ]),
       documents: [
         {
           id: devolutivaDocId,
@@ -2272,7 +2279,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       identificacao: gerarIdentificacaoProjeto(anoAtual, INITIAL_JURIDICO_PROJETOS),
       ano: anoAtual,
       objetivos: preProjeto.objetivoPrincipal,
-      sections: gerarSecoesProjeto(preProjeto),
+      sections: gerarSecoesProjeto(preProjeto, [INITIAL_PROJECTS.find((p) => p.id === rfidId)!]),
       documents: [
         {
           id: devolutivaDocId,
