@@ -66,6 +66,20 @@ import {
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fmtDate = (iso: string) => format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
 
+// Teste: distribui itens entre os 4 trimestres de forma determinística (não
+// há um campo de trimestre na despesa/recurso em si — ver escopo do
+// Jurídico, "Evolução por trimestre com despesas e recursos").
+function splitRoundRobin<T>(items: T[], buckets: number): T[][] {
+  const result: T[][] = Array.from({ length: buckets }, () => []);
+  items.forEach((item, i) => result[i % buckets].push(item));
+  return result;
+}
+
+// Nome da única iniciativa usada para testar a variante de "Evolução por
+// trimestre" com despesas e recursos dentro de cada período, antes de
+// decidir se vira o padrão para todas as iniciativas.
+const INICIATIVA_TESTE_TRIMESTRE = "INTELLIPROCURE BI NA GESTÃO DE COMPRA INTERNA";
+
 function QAList({
   questions,
   project,
@@ -111,6 +125,12 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
     new Date(project.startDate).getFullYear(),
   );
   const atualizacao = iniciativaAtualizadaAposAgrupamento(project, agrupamentos);
+
+  const testeTrimestreComFinanceiro = project.name === INICIATIVA_TESTE_TRIMESTRE;
+  const despesasPorTrimestre = testeTrimestreComFinanceiro ? splitRoundRobin(despesas, 4) : [];
+  const recursosPorTrimestre = testeTrimestreComFinanceiro
+    ? splitRoundRobin(project.resources, 4)
+    : [];
 
   const [devolverOpen, setDevolverOpen] = useState(false);
   const [motivoDevolucao, setMotivoDevolucao] = useState("");
@@ -448,12 +468,40 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               <Plus className="size-3.5" /> Registrar outro ano
             </Button>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {trimestreSlotsAtuais.map((slot) =>
-              slot.registro ? (
-                <div key={slot.trimestre} className="rounded-md border border-border p-3 text-sm">
+          {testeTrimestreComFinanceiro && (
+            <div className="mb-3 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+              Modelo em teste — despesas e recursos dentro de cada trimestre
+            </div>
+          )}
+          <div
+            className={
+              testeTrimestreComFinanceiro ? "space-y-3" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            }
+          >
+            {trimestreSlotsAtuais.map((slot, i) => {
+              const despesasDoTrimestre = despesasPorTrimestre[i] ?? [];
+              const recursosDoTrimestre = recursosPorTrimestre[i] ?? [];
+              const subtotalTrimestre = despesasDoTrimestre
+                .filter((d) => d.type !== "funcionario")
+                .reduce((s, d) => s + d.value, 0);
+
+              return (
+                <div
+                  key={slot.trimestre}
+                  className={
+                    slot.registro
+                      ? "rounded-md border border-border p-3 text-sm"
+                      : "rounded-md border border-dashed border-border p-3 text-sm"
+                  }
+                >
                   <div className="mb-1 flex items-center justify-between gap-2">
-                    <span className="font-medium text-foreground">
+                    <span
+                      className={
+                        slot.registro
+                          ? "font-medium text-foreground"
+                          : "font-medium text-muted-foreground"
+                      }
+                    >
                       {slot.trimestre}º trimestre/{slot.ano}
                     </span>
                     <Button
@@ -464,36 +512,81 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
                         handleAbrirTrimestre(slot.ano, slot.trimestre, slot.registro?.resumo)
                       }
                     >
-                      Atualizar
+                      {slot.registro ? "Atualizar" : "Registrar"}
                     </Button>
                   </div>
-                  <p className="text-foreground">{slot.registro.resumo}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Registrado por {slot.registro.createdBy} em {fmtDate(slot.registro.createdAt)}
-                  </p>
+                  {slot.registro ? (
+                    <>
+                      <p className="text-foreground">{slot.registro.resumo}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Registrado por {slot.registro.createdBy} em{" "}
+                        {fmtDate(slot.registro.createdAt)}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-muted-foreground">Nenhum registro para este trimestre.</p>
+                  )}
+
+                  {testeTrimestreComFinanceiro && (
+                    <div className="mt-3 border-t border-border pt-3">
+                      <div className="mb-2 text-xs text-muted-foreground">
+                        Despesas e recursos do trimestre
+                      </div>
+                      {despesasDoTrimestre.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Nenhuma despesa neste trimestre.
+                        </p>
+                      ) : (
+                        <div className="overflow-hidden rounded-md border border-border">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Despesa</TableHead>
+                                <TableHead>Detalhe</TableHead>
+                                <TableHead className="text-right">Valor</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {despesasDoTrimestre.map((d) => (
+                                <TableRow key={d.id}>
+                                  <TableCell className="font-medium">{d.title}</TableCell>
+                                  <TableCell className="text-xs text-muted-foreground">
+                                    {d.detail}
+                                  </TableCell>
+                                  <TableCell className="text-right tabular-nums">
+                                    {d.type === "funcionario" ? `${d.value}h` : brl(d.value)}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      )}
+                      <p className="mt-2 text-sm font-medium text-foreground">
+                        Soma financeira do trimestre: {brl(subtotalTrimestre)}
+                      </p>
+
+                      <div className="mt-3 text-xs text-muted-foreground">Recursos</div>
+                      {recursosDoTrimestre.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Nenhum recurso neste trimestre.
+                        </p>
+                      ) : (
+                        <ul className="mt-1 space-y-0.5 text-xs text-foreground">
+                          {recursosDoTrimestre.map((r) => (
+                            <li key={r.id}>
+                              {r.name}
+                              {r.role ? ` — ${r.role}` : ""} · {r.area}
+                              {!r.active && " (inativo)"}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div
-                  key={slot.trimestre}
-                  className="rounded-md border border-dashed border-border p-3 text-sm"
-                >
-                  <div className="mb-1 flex items-center justify-between gap-2">
-                    <span className="font-medium text-muted-foreground">
-                      {slot.trimestre}º trimestre/{slot.ano}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-2 text-xs"
-                      onClick={() => handleAbrirTrimestre(slot.ano, slot.trimestre)}
-                    >
-                      Registrar
-                    </Button>
-                  </div>
-                  <p className="text-muted-foreground">Nenhum registro para este trimestre.</p>
-                </div>
-              ),
-            )}
+              );
+            })}
           </div>
         </section>
 

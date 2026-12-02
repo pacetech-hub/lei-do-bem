@@ -1536,6 +1536,92 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
     }));
   });
 
+  // Teste: versão da Evolução por trimestre com despesas e recursos dentro
+  // de cada trimestre (em vez da seção "Despesas e Recursos" em separado) —
+  // só nesta iniciativa, para avaliação antes de decidir se vira o padrão
+  // (ver escopo do Jurídico). Acrescenta mais despesas e preenche os 4
+  // trimestres para que o teste tenha o que mostrar em cada período.
+  const iniciativaTesteTrimestre = byName("INTELLIPROCURE BI NA GESTÃO DE COMPRA INTERNA");
+  const tpExtraId = nextId("tp");
+  const matExtraId = nextId("mat");
+  iniciativaTesteTrimestre.thirdParties = [
+    ...iniciativaTesteTrimestre.thirdParties,
+    {
+      id: tpExtraId,
+      company: MOCK_SUPPLIERS[4].name,
+      cnpj: MOCK_SUPPLIERS[4].cnpj,
+      invoice: "NF-003900",
+      invoiceTotal: 27000,
+      usedInProject: 27000,
+    },
+  ];
+  iniciativaTesteTrimestre.materials = [
+    ...iniciativaTesteTrimestre.materials,
+    {
+      id: matExtraId,
+      supplier: MOCK_SUPPLIERS[3].name,
+      cnpj: MOCK_SUPPLIERS[3].cnpj,
+      invoice: "NF-004900",
+      grossValue: 9500,
+      netValue: 9500,
+      materialDescription: "Insumos técnicos — INTELLIPROCURE BI NA GESTÃO DE COMPRA INTERNA",
+      usageDescription: "Aplicação direta na iniciativa.",
+    },
+  ];
+  iniciativaTesteTrimestre.despesaDecisions = {
+    ...iniciativaTesteTrimestre.despesaDecisions,
+    [tpExtraId]: {
+      status: "validada",
+      decidedAt: daysAgo(30),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 27000,
+    },
+    [matExtraId]: {
+      status: "validada",
+      decidedAt: daysAgo(30),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 9500,
+    },
+  };
+  iniciativaTesteTrimestre.trimestres = [
+    {
+      id: nextId("tri"),
+      ano: 2026,
+      trimestre: 1,
+      resumo:
+        "Início do desenvolvimento da célula de automação industrial, com especificação do braço robótico e dos parâmetros de solda necessários.",
+      createdAt: daysAgo(80),
+      createdBy: "Carlos Silva",
+    },
+    {
+      id: nextId("tri"),
+      ano: 2026,
+      trimestre: 2,
+      resumo:
+        "Integração do braço robótico à linha de montagem concluída; início dos testes de trajetória de solda em bancada.",
+      createdAt: daysAgo(55),
+      createdBy: "Carlos Silva",
+    },
+    {
+      id: nextId("tri"),
+      ano: 2026,
+      trimestre: 3,
+      resumo:
+        "Ajustes nos parâmetros de solda a partir dos primeiros testes, com redução identificada no índice de retrabalho.",
+      createdAt: daysAgo(30),
+      createdBy: "Carlos Silva",
+    },
+    {
+      id: nextId("tri"),
+      ano: 2026,
+      trimestre: 4,
+      resumo:
+        "Consolidação dos resultados do ano: redução do retrabalho e aumento de produtividade confirmados na linha de montagem.",
+      createdAt: daysAgo(5),
+      createdBy: "Carlos Silva",
+    },
+  ];
+
   // Histórico demonstrativo mais rico, numa iniciativa do primeiro
   // agrupamento (cluster C) — mostra o trâmite completo com o Revisor e a
   // Controladoria antes de chegar ao Jurídico, incluindo as alterações de
