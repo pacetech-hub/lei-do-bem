@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowUpDown, ChevronRight, Clock } from "lucide-react";
+import { ArrowUpDown, ChevronRight, Clock, ListChecks } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -26,6 +26,8 @@ import {
   iniciativaStatusDashboard,
   iniciativaValor,
   iniciativasRecebidas,
+  INICIATIVA_STATUS_DASHBOARD_LABEL,
+  type IniciativaStatusDashboard,
 } from "@/lib/juridico";
 import { IniciativaStatusBadge } from "@/components/juridico/juridico-status-badge";
 import { AREAS } from "@/lib/types";
@@ -34,7 +36,7 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 const fmtDate = (iso: string) => format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
 
 type SortKey = "data" | "nome" | "valor";
-type AtencaoFilter = "all" | "atualizadas";
+type StatusFilter = "all" | IniciativaStatusDashboard;
 
 export function JuridicoIniciativasList() {
   const projects = useProjectsStore((s) => s.projects);
@@ -47,7 +49,7 @@ export function JuridicoIniciativasList() {
   const [areaFilter, setAreaFilter] = useState("all");
   const [responsavelFilter, setResponsavelFilter] = useState("all");
   const [yearFilter, setYearFilter] = useState("all");
-  const [atencaoFilter, setAtencaoFilter] = useState<AtencaoFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sortKey, setSortKey] = useState<SortKey>("data");
 
   const recebidas = useMemo(() => iniciativasRecebidas(projects), [projects]);
@@ -79,6 +81,12 @@ export function JuridicoIniciativasList() {
     [recebidas],
   );
 
+  const pendentesAnalise = useMemo(
+    () => recebidas.filter((p) => statusDashboard.get(p.id) === "pendente_analise"),
+    [recebidas, statusDashboard],
+  );
+  const pendentesAnaliseShown = pendentesAnalise.slice(0, 5);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = recebidas.filter((p) => {
@@ -90,8 +98,8 @@ export function JuridicoIniciativasList() {
       const matchesResponsavel = responsavelFilter === "all" || p.responsible === responsavelFilter;
       const matchesYear =
         yearFilter === "all" || new Date(p.startDate).getFullYear().toString() === yearFilter;
-      const matchesAtencao = atencaoFilter === "all" || atualizacoes.get(p.id)?.atualizada === true;
-      return matchesSearch && matchesArea && matchesResponsavel && matchesYear && matchesAtencao;
+      const matchesStatus = statusFilter === "all" || statusDashboard.get(p.id) === statusFilter;
+      return matchesSearch && matchesArea && matchesResponsavel && matchesYear && matchesStatus;
     });
     return list.sort((a, b) => {
       if (sortKey === "nome") return a.name.localeCompare(b.name, "pt-BR");
@@ -104,8 +112,8 @@ export function JuridicoIniciativasList() {
     areaFilter,
     responsavelFilter,
     yearFilter,
-    atencaoFilter,
-    atualizacoes,
+    statusFilter,
+    statusDashboard,
     sortKey,
   ]);
 
@@ -122,6 +130,55 @@ export function JuridicoIniciativasList() {
           .
         </p>
       </div>
+
+      {/* Iniciativas pendentes de análise do Jurídico — some sozinho quando
+          não há mais nenhuma pendente (ver escopo do dashboard de Iniciativas). */}
+      {pendentesAnalise.length > 0 && (
+        <div className="mb-8 rounded-lg border border-primary/20 bg-primary/5 p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <ListChecks className="size-4 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground">
+              Iniciativas que precisam da sua atenção
+            </h2>
+            <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold tabular-nums text-primary">
+              {pendentesAnalise.length}
+            </span>
+          </div>
+          <div className="overflow-hidden rounded-lg border border-border bg-surface">
+            <Table>
+              <TableBody>
+                {pendentesAnaliseShown.map((p) => (
+                  <TableRow
+                    key={p.id}
+                    className="group cursor-pointer"
+                    onClick={() =>
+                      navigate({ to: "/juridico/iniciativas/$id", params: { id: p.id } })
+                    }
+                  >
+                    <TableCell className="py-3 font-medium text-foreground">{p.name}</TableCell>
+                    <TableCell className="py-3 text-sm text-muted-foreground">{p.area}</TableCell>
+                    <TableCell className="py-3 text-sm text-muted-foreground">
+                      {p.responsible}
+                    </TableCell>
+                    <TableCell className="py-3 text-right text-sm tabular-nums font-medium">
+                      {brl(iniciativaValor(p))}
+                    </TableCell>
+                    <TableCell className="py-3 text-right">
+                      <ChevronRight className="ml-auto size-4 text-muted-foreground/50 transition-colors group-hover:text-primary" />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          {pendentesAnalise.length > pendentesAnaliseShown.length && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Mostrando {pendentesAnaliseShown.length} de {pendentesAnalise.length} iniciativas. Use
+              a tabela abaixo para ver as demais.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Lista de iniciativas */}
       <section>
@@ -171,14 +228,19 @@ export function JuridicoIniciativasList() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={atencaoFilter} onValueChange={(v) => setAtencaoFilter(v as AtencaoFilter)}>
-            <SelectTrigger className="h-9 w-[200px] gap-2">
-              <Clock className="size-3.5 text-muted-foreground" />
-              <SelectValue />
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
+            <SelectTrigger className="h-9 w-[200px]">
+              <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas as iniciativas</SelectItem>
-              <SelectItem value="atualizadas">Precisam de atenção (atualizadas)</SelectItem>
+              <SelectItem value="all">Todos os status</SelectItem>
+              {(Object.keys(INICIATIVA_STATUS_DASHBOARD_LABEL) as IniciativaStatusDashboard[]).map(
+                (s) => (
+                  <SelectItem key={s} value={s}>
+                    {INICIATIVA_STATUS_DASHBOARD_LABEL[s]}
+                  </SelectItem>
+                ),
+              )}
             </SelectContent>
           </Select>
           <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
@@ -201,11 +263,12 @@ export function JuridicoIniciativasList() {
           <Table>
             <TableHeader>
               <TableRow className="bg-surface-muted hover:bg-surface-muted">
-                <TableHead className="w-[22%]">Iniciativa</TableHead>
+                <TableHead className="w-[20%]">Iniciativa</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Diretoria</TableHead>
                 <TableHead>Responsável</TableHead>
                 <TableHead className="w-[70px]">Ano</TableHead>
-                <TableHead className="w-[28%]">Resumo</TableHead>
+                <TableHead className="w-[24%]">Resumo</TableHead>
                 <TableHead className="text-right">Valor financeiro</TableHead>
                 <TableHead>Recebida em</TableHead>
                 <TableHead className="w-10" />
@@ -214,7 +277,7 @@ export function JuridicoIniciativasList() {
             <TableBody>
               {filtered.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="h-24 text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={9} className="h-24 text-center text-sm text-muted-foreground">
                     Nenhuma iniciativa encontrada com os filtros atuais.
                   </TableCell>
                 </TableRow>
@@ -229,16 +292,18 @@ export function JuridicoIniciativasList() {
                 >
                   <TableCell className="py-4 font-medium text-foreground">
                     {p.name}
-                    {statusDashboard.get(p.id) && (
-                      <IniciativaStatusBadge
-                        status={statusDashboard.get(p.id)!}
-                        className="ml-2 px-2 py-0.5 text-[11px]"
-                      />
-                    )}
                     {atualizacoes.get(p.id)?.atualizada && (
                       <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-status-adjust px-2 py-0.5 text-[11px] font-medium text-status-adjust-fg">
                         <Clock className="size-3" /> Atualizada
                       </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="py-4">
+                    {statusDashboard.get(p.id) && (
+                      <IniciativaStatusBadge
+                        status={statusDashboard.get(p.id)!}
+                        className="px-2 py-0.5 text-[11px]"
+                      />
                     )}
                   </TableCell>
                   <TableCell className="py-4 text-sm text-muted-foreground">{p.area}</TableCell>
