@@ -2,14 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import {
-  AlertTriangle,
-  CalendarRange,
-  CheckCircle2,
-  Clock,
-  FileStack,
-  RotateCcw,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, FileStack, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -72,19 +65,14 @@ import {
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const fmtDate = (iso: string) => format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
 
-// Teste: distribui itens entre os 4 trimestres de forma determinística (não
-// há um campo de trimestre na despesa/recurso em si — ver escopo do
-// Jurídico, "Evolução por trimestre com despesas e recursos").
+// Distribui despesas/recursos entre os 4 trimestres de forma determinística
+// (não há um campo de trimestre na despesa/recurso em si — ver escopo do
+// Jurídico, "Informações financeiras por trimestre").
 function splitRoundRobin<T>(items: T[], buckets: number): T[][] {
   const result: T[][] = Array.from({ length: buckets }, () => []);
   items.forEach((item, i) => result[i % buckets].push(item));
   return result;
 }
-
-// Nome da única iniciativa usada para testar a variante de "Evolução por
-// trimestre" com despesas e recursos dentro de cada período, antes de
-// decidir se vira o padrão para todas as iniciativas.
-const INICIATIVA_TESTE_TRIMESTRE = "INTELLIPROCURE BI NA GESTÃO DE COMPRA INTERNA";
 
 function QAList({
   questions,
@@ -140,11 +128,8 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
     juridicoProjetos,
   );
 
-  const testeTrimestreComFinanceiro = project.name === INICIATIVA_TESTE_TRIMESTRE;
-  const despesasPorTrimestre = testeTrimestreComFinanceiro ? splitRoundRobin(despesas, 4) : [];
-  const recursosPorTrimestre = testeTrimestreComFinanceiro
-    ? splitRoundRobin(project.resources, 4)
-    : [];
+  const despesasPorTrimestre = splitRoundRobin(despesas, 4);
+  const recursosPorTrimestre = splitRoundRobin(project.resources, 4);
 
   const agrupamentosDisponiveis = agrupamentos.filter((a) => !a.preProjetoId);
 
@@ -340,13 +325,6 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
   return (
     <div className="pb-10">
       <main className="mx-auto max-w-[1400px] px-6 py-8">
-        <Link
-          to="/juridico/iniciativas"
-          className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          Iniciativas
-        </Link>
-
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -355,6 +333,17 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               </h1>
               <IniciativaStatusBadge status={statusAtual} />
             </div>
+            {agrupamento && (
+              <Link
+                to="/juridico/agrupamentos/$id"
+                params={{ id: agrupamento.id }}
+                className="mt-2 inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+              >
+                <FileStack className="size-3.5" /> Agrupamento: {agrupamento.name}
+              </Link>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-col items-end justify-start gap-1 pt-1">
             <JuridicoHistoryDrawer
               events={history}
               title="Histórico da iniciativa"
@@ -362,15 +351,6 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               triggerLabel="Ver histórico da iniciativa"
             />
           </div>
-          {agrupamento && (
-            <Link
-              to="/juridico/agrupamentos/$id"
-              params={{ id: agrupamento.id }}
-              className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-            >
-              <FileStack className="size-3.5" /> Agrupamento: {agrupamento.name}
-            </Link>
-          )}
         </div>
 
         {atualizacao.atualizada && (
@@ -390,10 +370,10 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
           </div>
         )}
 
-        {/* 1. Informações básicas (30%) + 2. Evolução por trimestre (70%), lado a lado */}
+        {/* 1. Informações básicas (30%) + 2. Informações financeiras (70%), lado a lado */}
         <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-10">
           <section className="rounded-lg border border-border bg-surface p-5 lg:col-span-3">
-            <h2 className="mb-4 text-sm font-semibold text-foreground">Informações básicas</h2>
+            <h2 className="mb-4 text-base font-semibold text-foreground">Informações básicas</h2>
             <dl className="grid gap-4">
               <div>
                 <dt className="text-xs text-muted-foreground">Diretoria responsável</dt>
@@ -461,21 +441,15 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
             </div>
           </section>
 
-          {/* Evolução por trimestre — mesma solução usada nos projetos (ver
-              juridico-projeto-elaboracao.tsx): a iniciativa continua sendo um
-              único registro, cada entrada é uma fotografia preservada. */}
+          {/* Informações financeiras — organizadas por trimestre, mesma
+              solução usada nos projetos (ver juridico-projeto-elaboracao.tsx):
+              a iniciativa continua sendo um único registro, cada entrada é
+              uma fotografia preservada. */}
           <section className="rounded-lg border-2 border-primary/20 bg-surface p-5 lg:col-span-7">
-            <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-foreground">
-              <CalendarRange className="size-4 text-muted-foreground" /> Evolução por trimestre
+            <h2 className="mb-4 text-base font-semibold text-foreground">
+              Informações financeiras
             </h2>
-            {testeTrimestreComFinanceiro && (
-              <div className="mb-3 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                Modelo em teste — despesas e recursos dentro de cada trimestre
-              </div>
-            )}
-            <div
-              className={testeTrimestreComFinanceiro ? "space-y-3" : "grid gap-3 sm:grid-cols-2"}
-            >
+            <div className="space-y-3">
               {trimestreSlotsAtuais.map((slot, i) => {
                 const despesasDoTrimestre = despesasPorTrimestre[i] ?? [];
                 const recursosDoTrimestre = recursosPorTrimestre[i] ?? [];
@@ -525,64 +499,69 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
                       <p className="text-muted-foreground">Nenhum registro para este trimestre.</p>
                     )}
 
-                    {testeTrimestreComFinanceiro && (
-                      <div className="mt-3 border-t border-border pt-3">
-                        <div className="mb-2 text-xs text-muted-foreground">
-                          Despesas e recursos do trimestre
-                        </div>
-                        {despesasDoTrimestre.length === 0 ? (
-                          <p className="text-xs text-muted-foreground">
-                            Nenhuma despesa neste trimestre.
-                          </p>
-                        ) : (
-                          renderDespesasTable(despesasDoTrimestre, subtotalTrimestre, true)
-                        )}
-
-                        <div className="mt-3 text-xs text-muted-foreground">Recursos</div>
-                        {recursosDoTrimestre.length === 0 ? (
-                          <p className="text-xs text-muted-foreground">
-                            Nenhum recurso neste trimestre.
-                          </p>
-                        ) : (
-                          <ul className="mt-1 space-y-0.5 text-xs text-foreground">
-                            {recursosDoTrimestre.map((r) => (
-                              <li key={r.id}>
-                                {r.name}
-                                {r.role ? ` — ${r.role}` : ""} · {r.area}
-                                {!r.active && " (inativo)"}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                    <div className="mt-3 border-t border-border pt-3">
+                      <div className="mb-2 text-xs text-muted-foreground">
+                        Despesas e recursos do trimestre
                       </div>
-                    )}
+                      {despesasDoTrimestre.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Nenhuma despesa neste trimestre.
+                        </p>
+                      ) : (
+                        renderDespesasTable(despesasDoTrimestre, subtotalTrimestre, true)
+                      )}
+
+                      <div className="mt-3 text-xs text-muted-foreground">Recursos</div>
+                      {recursosDoTrimestre.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Nenhum recurso neste trimestre.
+                        </p>
+                      ) : (
+                        <ul className="mt-1 space-y-0.5 text-xs text-foreground">
+                          {recursosDoTrimestre.map((r) => (
+                            <li key={r.id}>
+                              {r.name}
+                              {r.role ? ` — ${r.role}` : ""} · {r.area}
+                              {!r.active && " (inativo)"}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
                 );
               })}
+            </div>
+
+            <div className="mt-4 flex items-center justify-between rounded-md border border-border bg-surface-muted/40 p-3">
+              <span className="text-sm font-medium text-foreground">Total considerado</span>
+              <span className="text-sm font-semibold tabular-nums text-foreground">
+                {brl(valorConsiderado(project))}
+              </span>
             </div>
           </section>
         </div>
 
         {/* 3. Detalhes da iniciativa */}
         <section className="mb-8 rounded-lg border border-border bg-surface p-5">
-          <h2 className="mb-4 text-sm font-semibold text-foreground">Detalhes da iniciativa</h2>
+          <h2 className="mb-4 text-base font-semibold text-foreground">Detalhes da iniciativa</h2>
           <Accordion type="multiple" defaultValue={["inovador"]}>
             <AccordionItem value="inovador">
-              <AccordionTrigger>Elemento Inovador</AccordionTrigger>
+              <AccordionTrigger>Elemento Tecnologicamente Novo ou Inovador</AccordionTrigger>
               <AccordionContent>
                 <QAList questions={QUESTIONS_INOVADOR} project={project} />
               </AccordionContent>
             </AccordionItem>
 
             <AccordionItem value="barreiras">
-              <AccordionTrigger>Barreiras</AccordionTrigger>
+              <AccordionTrigger>Barreiras e Desafios Tecnológicos</AccordionTrigger>
               <AccordionContent>
                 <QAList questions={QUESTIONS_BARREIRAS} project={project} />
               </AccordionContent>
             </AccordionItem>
 
             <AccordionItem value="metodologia">
-              <AccordionTrigger>Metodologia</AccordionTrigger>
+              <AccordionTrigger>Metodologia e Métodos Utilizados</AccordionTrigger>
               <AccordionContent>
                 <QAList questions={QUESTIONS_METODOLOGIA} project={project} />
               </AccordionContent>
@@ -608,31 +587,22 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               </AccordionContent>
             </AccordionItem>
 
-            <AccordionItem value="despesas">
-              <AccordionTrigger>Despesas e Recursos</AccordionTrigger>
+            <AccordionItem value="recursos">
+              <AccordionTrigger>Recursos</AccordionTrigger>
               <AccordionContent>
-                {despesas.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhuma despesa lançada.</p>
+                {project.resources.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nenhum recurso cadastrado.</p>
                 ) : (
-                  renderDespesasTable(despesas, valorConsiderado(project))
+                  <ul className="space-y-1 text-sm text-foreground">
+                    {project.resources.map((r) => (
+                      <li key={r.id}>
+                        {r.name}
+                        {r.role ? ` — ${r.role}` : ""} · {r.area}
+                        {!r.active && " (inativo)"}
+                      </li>
+                    ))}
+                  </ul>
                 )}
-
-                <div className="mt-5 border-t border-border pt-4">
-                  <div className="mb-2 text-xs text-muted-foreground">Recursos</div>
-                  {project.resources.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Nenhum recurso cadastrado.</p>
-                  ) : (
-                    <ul className="space-y-1 text-sm text-foreground">
-                      {project.resources.map((r) => (
-                        <li key={r.id}>
-                          {r.name}
-                          {r.role ? ` — ${r.role}` : ""} · {r.area}
-                          {!r.active && " (inativo)"}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
