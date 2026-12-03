@@ -38,6 +38,7 @@ import {
   valorTotalIniciativas,
 } from "@/lib/juridico";
 import { IniciativaCompactCard } from "@/components/juridico/iniciativa-resumo-card";
+import { JuridicoHistoryDrawer } from "@/components/juridico/juridico-history-drawer";
 import { ROLE_USERS, type Agrupamento, type Project } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -394,6 +395,20 @@ export function JuridicoAgrupamentoForm({
             )}
           </aside>
         </div>
+
+        {/* Histórico — mesmo padrão usado nas fichas de iniciativa, pré-projeto
+            e projeto (ver JuridicoHistoryDrawer); só existe depois de criado. */}
+        {isEdicao && agrupamentoExistente && (
+          <section className="mb-6">
+            <h2 className="mb-3 text-sm font-semibold text-foreground">Histórico</h2>
+            <JuridicoHistoryDrawer
+              events={agrupamentoExistente.history}
+              title="Histórico do agrupamento"
+              description="Trilha de auditoria simples: quem realizou ações no agrupamento e quando."
+              triggerLabel="Ver histórico do agrupamento"
+            />
+          </section>
+        )}
 
         {/* Ações do agrupamento */}
         <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
