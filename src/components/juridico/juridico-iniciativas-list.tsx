@@ -156,9 +156,6 @@ export function JuridicoIniciativasList() {
             <h2 className="text-sm font-semibold text-foreground">
               Iniciativas que precisam da sua atenção
             </h2>
-            <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold tabular-nums text-primary">
-              {pendentesAnalise.length}
-            </span>
           </div>
           <div className="overflow-hidden rounded-lg border border-border bg-surface">
             <Table>
@@ -172,11 +169,11 @@ export function JuridicoIniciativasList() {
                     }
                   >
                     <TableCell className="py-3 font-medium text-foreground">{p.name}</TableCell>
-                    <TableCell className="py-3">
+                    <TableCell className="whitespace-nowrap py-3">
                       {statusDashboard.get(p.id) && (
                         <IniciativaStatusBadge
                           status={statusDashboard.get(p.id)!}
-                          className="px-2 py-0.5 text-[11px]"
+                          className="whitespace-nowrap px-2 py-0.5 text-[11px]"
                         />
                       )}
                     </TableCell>
@@ -184,7 +181,7 @@ export function JuridicoIniciativasList() {
                     <TableCell className="py-3 text-sm text-muted-foreground">
                       {p.responsible}
                     </TableCell>
-                    <TableCell className="py-3 text-sm text-muted-foreground">
+                    <TableCell className="w-[180px] py-3 text-sm text-muted-foreground">
                       <span className="line-clamp-2">{p.answers.inov_3?.trim() || "—"}</span>
                     </TableCell>
                     <TableCell className="py-3 text-right text-sm tabular-nums font-medium">
