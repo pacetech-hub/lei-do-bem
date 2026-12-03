@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Plus, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, Pencil, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,52 @@ import { JuridicoHistoryDrawer } from "@/components/juridico/juridico-history-dr
 import { ROLE_USERS, type Agrupamento, type Project } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+// Campo "fechado" por padrão — mostra o texto como leitura, só vira Textarea
+// editável ao clicar no ícone de editar.
+function EditableField({
+  label,
+  value,
+  onChange,
+  editing,
+  onToggle,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  editing: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <Label>{label}</Label>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="size-7 text-muted-foreground hover:text-foreground"
+          onClick={onToggle}
+        >
+          {editing ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
+        </Button>
+      </div>
+      {editing ? (
+        <Textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={5}
+          className="resize-y"
+          autoFocus
+        />
+      ) : (
+        <p className="whitespace-pre-wrap rounded-md border border-border bg-surface-muted/30 p-3 text-sm text-foreground">
+          {value || "Não preenchido."}
+        </p>
+      )}
+    </div>
+  );
+}
 
 interface ConsolidacaoFields {
   name: string;
@@ -130,6 +176,7 @@ export function JuridicoAgrupamentoForm({
   const [iniciativaIds, setIniciativaIds] = useState<string[]>(initial.iniciativaIds);
   const [resumoEditado, setResumoEditado] = useState(initial.resumoEditado);
   const [addOpen, setAddOpen] = useState(false);
+  const [editingField, setEditingField] = useState<keyof ConsolidacaoFields | null>(null);
   const [confirmIaOpen, setConfirmIaOpen] = useState(false);
   const [pendingIaFields, setPendingIaFields] = useState<ConsolidacaoFields | null>(null);
   const [devolverTarget, setDevolverTarget] = useState<Project | null>(null);
@@ -302,48 +349,46 @@ export function JuridicoAgrupamentoForm({
               />
             </div>
 
-            <div className="space-y-2">
-              <Label>Resumo consolidado</Label>
-              <Textarea
-                value={fields.resumo}
-                onChange={(e) => {
-                  setResumoEditado(true);
-                  setFields((f) => ({ ...f, resumo: e.target.value }));
-                }}
-                rows={5}
-                className="resize-y"
-              />
-            </div>
+            <EditableField
+              label="Resumo consolidado"
+              value={fields.resumo}
+              editing={editingField === "resumo"}
+              onToggle={() => setEditingField((f) => (f === "resumo" ? null : "resumo"))}
+              onChange={(v) => {
+                setResumoEditado(true);
+                setFields((f) => ({ ...f, resumo: v }));
+              }}
+            />
 
-            <div className="space-y-2">
-              <Label>Objetivo comum</Label>
-              <Textarea
-                value={fields.objetivoComum}
-                onChange={(e) => setFields((f) => ({ ...f, objetivoComum: e.target.value }))}
-                rows={5}
-                className="resize-y"
-              />
-            </div>
+            <EditableField
+              label="Objetivo comum"
+              value={fields.objetivoComum}
+              editing={editingField === "objetivoComum"}
+              onToggle={() =>
+                setEditingField((f) => (f === "objetivoComum" ? null : "objetivoComum"))
+              }
+              onChange={(v) => setFields((f) => ({ ...f, objetivoComum: v }))}
+            />
 
-            <div className="space-y-2">
-              <Label>Relação entre as atividades de inovação</Label>
-              <Textarea
-                value={fields.relacaoAtividades}
-                onChange={(e) => setFields((f) => ({ ...f, relacaoAtividades: e.target.value }))}
-                rows={5}
-                className="resize-y"
-              />
-            </div>
+            <EditableField
+              label="Relação entre as atividades de inovação"
+              value={fields.relacaoAtividades}
+              editing={editingField === "relacaoAtividades"}
+              onToggle={() =>
+                setEditingField((f) => (f === "relacaoAtividades" ? null : "relacaoAtividades"))
+              }
+              onChange={(v) => setFields((f) => ({ ...f, relacaoAtividades: v }))}
+            />
 
-            <div className="space-y-2">
-              <Label>Justificativa para o agrupamento</Label>
-              <Textarea
-                value={fields.justificativa}
-                onChange={(e) => setFields((f) => ({ ...f, justificativa: e.target.value }))}
-                rows={5}
-                className="resize-y"
-              />
-            </div>
+            <EditableField
+              label="Justificativa para o agrupamento"
+              value={fields.justificativa}
+              editing={editingField === "justificativa"}
+              onToggle={() =>
+                setEditingField((f) => (f === "justificativa" ? null : "justificativa"))
+              }
+              onChange={(v) => setFields((f) => ({ ...f, justificativa: v }))}
+            />
 
             <div className="grid grid-cols-2 gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3">
               <div>
