@@ -176,6 +176,7 @@ export function JuridicoAgrupamentoForm({
   const [iniciativaIds, setIniciativaIds] = useState<string[]>(initial.iniciativaIds);
   const [resumoEditado, setResumoEditado] = useState(initial.resumoEditado);
   const [addOpen, setAddOpen] = useState(false);
+  const [editingNome, setEditingNome] = useState(false);
   const [editingField, setEditingField] = useState<keyof ConsolidacaoFields | null>(null);
   const [confirmIaOpen, setConfirmIaOpen] = useState(false);
   const [pendingIaFields, setPendingIaFields] = useState<ConsolidacaoFields | null>(null);
@@ -321,9 +322,39 @@ export function JuridicoAgrupamentoForm({
               <Sparkles className="size-3.5" /> Originado de uma sugestão da IA
             </div>
           )}
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-            {isEdicao ? "Revisar agrupamento" : "Novo agrupamento"}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            {editingNome ? (
+              <Input
+                value={fields.name}
+                onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
+                placeholder="Ex.: Automação e Robótica Industrial"
+                className="h-auto max-w-md text-xl font-semibold tracking-tight sm:text-2xl"
+                autoFocus
+                onBlur={() => setEditingNome(false)}
+              />
+            ) : (
+              <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+                {fields.name || "Novo agrupamento"}
+              </h1>
+            )}
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="size-7 text-muted-foreground hover:text-foreground"
+              onClick={() => setEditingNome((v) => !v)}
+            >
+              {editingNome ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
+            </Button>
+          </div>
+          {isEdicao && agrupamentoExistente && (
+            <JuridicoHistoryDrawer
+              events={agrupamentoExistente.history}
+              title="Histórico do agrupamento"
+              description="Trilha de auditoria simples: quem realizou ações no agrupamento e quando."
+              triggerLabel="Ver histórico do agrupamento"
+            />
+          )}
           <p className="mt-1 text-sm text-muted-foreground">
             Organize as iniciativas relacionadas e consolide as informações para avaliação do
             comitê.
@@ -341,24 +372,39 @@ export function JuridicoAgrupamentoForm({
             </div>
 
             <div className="space-y-2">
-              <Label>Nome do agrupamento</Label>
-              <Input
-                value={fields.name}
-                onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
-                placeholder="Ex.: Automação e Robótica Industrial"
-              />
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-sm font-semibold text-foreground">Resumo consolidado</Label>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="size-7 text-muted-foreground hover:text-foreground"
+                  onClick={() => setEditingField((f) => (f === "resumo" ? null : "resumo"))}
+                >
+                  {editingField === "resumo" ? (
+                    <Check className="size-3.5" />
+                  ) : (
+                    <Pencil className="size-3.5" />
+                  )}
+                </Button>
+              </div>
+              {editingField === "resumo" ? (
+                <Textarea
+                  value={fields.resumo}
+                  onChange={(e) => {
+                    setResumoEditado(true);
+                    setFields((f) => ({ ...f, resumo: e.target.value }));
+                  }}
+                  rows={8}
+                  className="resize-y"
+                  autoFocus
+                />
+              ) : (
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                  {fields.resumo || "Não preenchido."}
+                </p>
+              )}
             </div>
-
-            <EditableField
-              label="Resumo consolidado"
-              value={fields.resumo}
-              editing={editingField === "resumo"}
-              onToggle={() => setEditingField((f) => (f === "resumo" ? null : "resumo"))}
-              onChange={(v) => {
-                setResumoEditado(true);
-                setFields((f) => ({ ...f, resumo: v }));
-              }}
-            />
 
             <EditableField
               label="Objetivo comum"
@@ -440,20 +486,6 @@ export function JuridicoAgrupamentoForm({
             )}
           </aside>
         </div>
-
-        {/* Histórico — mesmo padrão usado nas fichas de iniciativa, pré-projeto
-            e projeto (ver JuridicoHistoryDrawer); só existe depois de criado. */}
-        {isEdicao && agrupamentoExistente && (
-          <section className="mb-6">
-            <h2 className="mb-3 text-sm font-semibold text-foreground">Histórico</h2>
-            <JuridicoHistoryDrawer
-              events={agrupamentoExistente.history}
-              title="Histórico do agrupamento"
-              description="Trilha de auditoria simples: quem realizou ações no agrupamento e quando."
-              triggerLabel="Ver histórico do agrupamento"
-            />
-          </section>
-        )}
 
         {/* Ações do agrupamento */}
         <div className="mt-6 flex flex-wrap items-center justify-end gap-3">

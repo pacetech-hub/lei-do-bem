@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Clock,
   FileStack,
-  History,
   RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -56,9 +55,12 @@ import {
   agrupamentoFor,
   gerarConsolidacaoAgrupamento,
   iniciativaAtualizadaAposAgrupamento,
+  iniciativaStatusDashboard,
   iniciativaValor,
   trimestreSlots,
 } from "@/lib/juridico";
+import { IniciativaStatusBadge } from "@/components/juridico/juridico-status-badge";
+import { JuridicoHistoryDrawer } from "@/components/juridico/juridico-history-drawer";
 import {
   QUESTIONS_BARREIRAS,
   QUESTIONS_INOVADOR,
@@ -92,18 +94,16 @@ function QAList({
   project: Project;
 }) {
   return (
-    <dl className="space-y-3">
-      {questions.map((q) => {
+    <dl className="space-y-4">
+      {questions.map((q, i) => {
         const answer = project.answers[q.id];
         return (
           <div key={q.id}>
-            <dt className="text-xs text-muted-foreground">{q.label}</dt>
-            <dd className="mt-1 text-sm font-medium text-foreground">
-              {answer?.trim() ? (
-                answer
-              ) : (
-                <span className="text-muted-foreground">Sem resposta.</span>
-              )}
+            <dt className="text-sm font-semibold text-foreground">
+              {i + 1}. {q.label}
+            </dt>
+            <dd className="mt-1 text-xs text-muted-foreground">
+              {answer?.trim() ? <span className="text-foreground">{answer}</span> : "Sem resposta."}
             </dd>
           </div>
         );
@@ -115,6 +115,8 @@ function QAList({
 export function JuridicoIniciativaFicha({ project }: { project: Project }) {
   const navigate = useNavigate();
   const agrupamentos = useProjectsStore((s) => s.agrupamentos);
+  const preProjetos = useProjectsStore((s) => s.preProjetos);
+  const juridicoProjetos = useProjectsStore((s) => s.juridicoProjetos);
   const updateProject = useProjectsStore((s) => s.updateProject);
   const registrarTrimestreIniciativa = useProjectsStore((s) => s.registrarTrimestreIniciativa);
   const createAgrupamento = useProjectsStore((s) => s.createAgrupamento);
@@ -131,6 +133,12 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
     new Date(project.startDate).getFullYear(),
   );
   const atualizacao = iniciativaAtualizadaAposAgrupamento(project, agrupamentos);
+  const statusAtual = iniciativaStatusDashboard(
+    project,
+    agrupamentos,
+    preProjetos,
+    juridicoProjetos,
+  );
 
   const testeTrimestreComFinanceiro = project.name === INICIATIVA_TESTE_TRIMESTRE;
   const despesasPorTrimestre = testeTrimestreComFinanceiro ? splitRoundRobin(despesas, 4) : [];
@@ -341,9 +349,18 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
 
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
-              {project.name}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
+                {project.name}
+              </h1>
+              <IniciativaStatusBadge status={statusAtual} />
+            </div>
+            <JuridicoHistoryDrawer
+              events={history}
+              title="Histórico da iniciativa"
+              description="Trilha de auditoria simples: quem realizou ações na iniciativa e quando."
+              triggerLabel="Ver histórico da iniciativa"
+            />
           </div>
           {agrupamento && (
             <Link
@@ -360,11 +377,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
           <div className="mb-6 flex items-center gap-2 rounded-md bg-status-adjust p-3 text-sm text-status-adjust-fg">
             <Clock className="size-4 shrink-0" />
             Esta iniciativa recebeu atualizações em {fmtDate(atualizacao.data!)}, depois de já ter
-            sido agrupada —{" "}
-            <a href="#historico" className="font-medium underline underline-offset-2">
-              ver no histórico
-            </a>
-            .
+            sido agrupada — consulte o histórico no topo da página.
           </div>
         )}
 
@@ -550,11 +563,9 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
           </section>
         </div>
 
-        {/* 3. Demais informações do preenchimento */}
+        {/* 3. Detalhes da iniciativa */}
         <section className="mb-8 rounded-lg border border-border bg-surface p-5">
-          <h2 className="mb-4 text-sm font-semibold text-foreground">
-            Demais informações do preenchimento
-          </h2>
+          <h2 className="mb-4 text-sm font-semibold text-foreground">Detalhes da iniciativa</h2>
           <Accordion type="multiple" defaultValue={["inovador"]}>
             <AccordionItem value="inovador">
               <AccordionTrigger>Elemento Inovador</AccordionTrigger>
@@ -578,7 +589,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
             </AccordionItem>
 
             <AccordionItem value="evidencias">
-              <AccordionTrigger>Documentos anexados</AccordionTrigger>
+              <AccordionTrigger>Evidências</AccordionTrigger>
               <AccordionContent>
                 {evidencias.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Nenhum documento anexado.</p>
@@ -625,55 +636,6 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               </AccordionContent>
             </AccordionItem>
           </Accordion>
-        </section>
-
-        {/* 4. Histórico */}
-        <section id="historico">
-          <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-            <History className="size-4 text-muted-foreground" /> Histórico
-          </h2>
-          {history.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum evento registrado ainda.</p>
-          ) : (
-            <div className="space-y-2">
-              {history.map((ev) => (
-                <div key={ev.id} className="rounded-lg border border-border bg-surface p-3 text-sm">
-                  <div>
-                    <span className="font-medium text-foreground">{ev.actor}</span>{" "}
-                    <span className="text-foreground">{ev.description}</span>{" "}
-                    <span className="text-muted-foreground">em {fmtDate(ev.date)}.</span>
-                  </div>
-                  {ev.alteracoes && ev.alteracoes.length > 0 && (
-                    <div className="mt-2 space-y-2 border-t border-border pt-2">
-                      {ev.alteracoes.map((alt, i) => (
-                        <div key={i}>
-                          <div className="mb-1 text-xs font-medium text-foreground">
-                            {alt.campo}
-                          </div>
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            <div className="rounded-md border border-destructive/20 bg-destructive/5 p-2">
-                              <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                                Anterior
-                              </div>
-                              <div className="text-xs text-foreground line-through decoration-destructive/50">
-                                {alt.valorAnterior}
-                              </div>
-                            </div>
-                            <div className="rounded-md border border-status-ready/30 bg-status-ready/10 p-2">
-                              <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                                Novo
-                              </div>
-                              <div className="text-xs text-foreground">{alt.novoValor}</div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
         </section>
 
         {/* Barra fixa de ações */}

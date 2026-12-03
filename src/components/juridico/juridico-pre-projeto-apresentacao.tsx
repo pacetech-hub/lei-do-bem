@@ -171,7 +171,7 @@ export function JuridicoPreProjetoApresentacao({ preProjeto }: { preProjeto: Pre
 
   return (
     <div className="pb-10">
-      <main className="mx-auto max-w-[1200px] px-6 py-8">
+      <main className="mx-auto max-w-[1440px] px-6 py-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/juridico/pre-projetos"
