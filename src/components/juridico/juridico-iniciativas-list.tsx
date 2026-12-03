@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowUpDown, ChevronRight, Clock, ListChecks } from "lucide-react";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 
 import { Input } from "@/components/ui/input";
 import {
@@ -27,15 +25,20 @@ import {
   iniciativaValor,
   iniciativasRecebidas,
   INICIATIVA_STATUS_DASHBOARD_LABEL,
+  INICIATIVA_STATUS_DASHBOARD_ORDER,
   type IniciativaStatusDashboard,
 } from "@/lib/juridico";
 import { IniciativaStatusBadge } from "@/components/juridico/juridico-status-badge";
 import { AREAS } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const fmtDate = (iso: string) => format(new Date(iso), "dd/MM/yyyy", { locale: ptBR });
 
-type SortKey = "data" | "nome" | "valor";
+type SortKey = "status" | "data" | "nome" | "valor";
+// Pendente de análise já aparece em destaque no bloco "precisam da sua
+// atenção" — não se repete nos filtros nem na tabela principal.
+const STATUS_FILTER_OPTIONS = (
+  Object.keys(INICIATIVA_STATUS_DASHBOARD_LABEL) as IniciativaStatusDashboard[]
+).filter((s) => s !== "pendente_analise");
 type StatusFilter = "all" | IniciativaStatusDashboard;
 
 export function JuridicoIniciativasList() {
@@ -50,7 +53,7 @@ export function JuridicoIniciativasList() {
   const [responsavelFilter, setResponsavelFilter] = useState("all");
   const [yearFilter, setYearFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [sortKey, setSortKey] = useState<SortKey>("data");
+  const [sortKey, setSortKey] = useState<SortKey>("status");
 
   const recebidas = useMemo(() => iniciativasRecebidas(projects), [projects]);
   const statusDashboard = useMemo(
@@ -69,27 +72,34 @@ export function JuridicoIniciativasList() {
     [recebidas, agrupamentos],
   );
 
-  const responsaveis = useMemo(
-    () => Array.from(new Set(recebidas.map((p) => p.responsible))).sort(),
-    [recebidas],
-  );
-  const years = useMemo(
-    () =>
-      Array.from(new Set(recebidas.map((p) => new Date(p.startDate).getFullYear()))).sort(
-        (a, b) => b - a,
-      ),
-    [recebidas],
-  );
-
   const pendentesAnalise = useMemo(
     () => recebidas.filter((p) => statusDashboard.get(p.id) === "pendente_analise"),
     [recebidas, statusDashboard],
   );
   const pendentesAnaliseShown = pendentesAnalise.slice(0, 5);
 
+  // Pendente de análise já aparece em destaque acima — a tabela principal só
+  // trata do que já avançou no fluxo (ver escopo do dashboard de Iniciativas).
+  const naoPendentes = useMemo(
+    () => recebidas.filter((p) => statusDashboard.get(p.id) !== "pendente_analise"),
+    [recebidas, statusDashboard],
+  );
+
+  const responsaveis = useMemo(
+    () => Array.from(new Set(naoPendentes.map((p) => p.responsible))).sort(),
+    [naoPendentes],
+  );
+  const years = useMemo(
+    () =>
+      Array.from(new Set(naoPendentes.map((p) => new Date(p.startDate).getFullYear()))).sort(
+        (a, b) => b - a,
+      ),
+    [naoPendentes],
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = recebidas.filter((p) => {
+    const list = naoPendentes.filter((p) => {
       const matchesSearch =
         !q ||
         p.name.toLowerCase().includes(q) ||
@@ -104,10 +114,16 @@ export function JuridicoIniciativasList() {
     return list.sort((a, b) => {
       if (sortKey === "nome") return a.name.localeCompare(b.name, "pt-BR");
       if (sortKey === "valor") return iniciativaValor(b) - iniciativaValor(a);
+      if (sortKey === "data") {
+        return +new Date(b.reviewedAt ?? b.updatedAt) - +new Date(a.reviewedAt ?? a.updatedAt);
+      }
+      const ordemA = INICIATIVA_STATUS_DASHBOARD_ORDER[statusDashboard.get(a.id)!];
+      const ordemB = INICIATIVA_STATUS_DASHBOARD_ORDER[statusDashboard.get(b.id)!];
+      if (ordemA !== ordemB) return ordemA - ordemB;
       return +new Date(b.reviewedAt ?? b.updatedAt) - +new Date(a.reviewedAt ?? a.updatedAt);
     });
   }, [
-    recebidas,
+    naoPendentes,
     search,
     areaFilter,
     responsavelFilter,
@@ -156,9 +172,20 @@ export function JuridicoIniciativasList() {
                     }
                   >
                     <TableCell className="py-3 font-medium text-foreground">{p.name}</TableCell>
+                    <TableCell className="py-3">
+                      {statusDashboard.get(p.id) && (
+                        <IniciativaStatusBadge
+                          status={statusDashboard.get(p.id)!}
+                          className="px-2 py-0.5 text-[11px]"
+                        />
+                      )}
+                    </TableCell>
                     <TableCell className="py-3 text-sm text-muted-foreground">{p.area}</TableCell>
                     <TableCell className="py-3 text-sm text-muted-foreground">
                       {p.responsible}
+                    </TableCell>
+                    <TableCell className="py-3 text-sm text-muted-foreground">
+                      <span className="line-clamp-2">{p.answers.inov_3?.trim() || "—"}</span>
                     </TableCell>
                     <TableCell className="py-3 text-right text-sm tabular-nums font-medium">
                       {brl(iniciativaValor(p))}
@@ -234,13 +261,11 @@ export function JuridicoIniciativasList() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os status</SelectItem>
-              {(Object.keys(INICIATIVA_STATUS_DASHBOARD_LABEL) as IniciativaStatusDashboard[]).map(
-                (s) => (
-                  <SelectItem key={s} value={s}>
-                    {INICIATIVA_STATUS_DASHBOARD_LABEL[s]}
-                  </SelectItem>
-                ),
-              )}
+              {STATUS_FILTER_OPTIONS.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {INICIATIVA_STATUS_DASHBOARD_LABEL[s]}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <Select value={sortKey} onValueChange={(v) => setSortKey(v as SortKey)}>
@@ -249,13 +274,14 @@ export function JuridicoIniciativasList() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="status">Status (prioridade de trabalho)</SelectItem>
               <SelectItem value="data">Data de recebimento</SelectItem>
               <SelectItem value="nome">Nome</SelectItem>
               <SelectItem value="valor">Valor financeiro</SelectItem>
             </SelectContent>
           </Select>
           <div className="ml-auto text-xs text-muted-foreground">
-            {filtered.length} de {recebidas.length} iniciativas
+            {filtered.length} de {naoPendentes.length} iniciativas
           </div>
         </div>
 
@@ -268,16 +294,15 @@ export function JuridicoIniciativasList() {
                 <TableHead>Diretoria</TableHead>
                 <TableHead>Responsável</TableHead>
                 <TableHead className="w-[70px]">Ano</TableHead>
-                <TableHead className="w-[24%]">Resumo</TableHead>
+                <TableHead className="w-[28%]">Resumo</TableHead>
                 <TableHead className="text-right">Valor financeiro</TableHead>
-                <TableHead>Recebida em</TableHead>
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9} className="h-24 text-center text-sm text-muted-foreground">
+                  <TableCell colSpan={8} className="h-24 text-center text-sm text-muted-foreground">
                     Nenhuma iniciativa encontrada com os filtros atuais.
                   </TableCell>
                 </TableRow>
@@ -318,9 +343,6 @@ export function JuridicoIniciativasList() {
                   </TableCell>
                   <TableCell className="py-4 text-right text-sm tabular-nums font-medium">
                     {brl(iniciativaValor(p))}
-                  </TableCell>
-                  <TableCell className="py-4 text-sm text-muted-foreground">
-                    {p.reviewedAt ? fmtDate(p.reviewedAt) : "—"}
                   </TableCell>
                   <TableCell className="py-4 text-right">
                     <ChevronRight className="ml-auto size-4 text-muted-foreground/50 transition-colors group-hover:text-primary" />

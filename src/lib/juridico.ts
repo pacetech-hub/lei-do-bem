@@ -29,6 +29,20 @@ export const INICIATIVA_STATUS_DASHBOARD_LABEL: Record<IniciativaStatusDashboard
   aprovada: "Aprovada",
 };
 
+// Ordem de prioridade de trabalho no dashboard de Iniciativas: o Jurídico
+// trata primeiro o que está pendente de análise, depois o que já foi
+// aprovado/solicitado ajuste, depois segue o fluxo agrupada → em pré-projeto
+// → projeto; descartada fica por último (arquivada).
+export const INICIATIVA_STATUS_DASHBOARD_ORDER: Record<IniciativaStatusDashboard, number> = {
+  pendente_analise: 0,
+  ajuste_solicitado: 1,
+  aprovada: 2,
+  agrupada: 3,
+  em_pre_projeto: 4,
+  projeto: 5,
+  descartada: 6,
+};
+
 // Status único da iniciativa no dashboard do Jurídico — deriva da posição no
 // fluxo (agrupada/em pré-projeto/projeto) sempre que possível, e só recorre
 // à decisão registrada pelo Jurídico (juridicoDecisao) quando a iniciativa
