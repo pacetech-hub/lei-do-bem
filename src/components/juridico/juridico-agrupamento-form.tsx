@@ -8,6 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -35,6 +43,7 @@ import {
   gerarSugestoesAgrupamento,
   iniciativaValor,
   iniciativasNaoAgrupadas,
+  resumoFinanceiroTrimestral,
   valorTotalIniciativas,
 } from "@/lib/juridico";
 import { IniciativaCompactCard } from "@/components/juridico/iniciativa-resumo-card";
@@ -43,25 +52,27 @@ import { ROLE_USERS, type Agrupamento, type Project } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-// Campo "fechado" por padrão — mostra o texto como leitura, só vira Textarea
-// editável ao clicar no ícone de editar.
+// Campo "fechado" por padrão — mostra o texto corrido como leitura, só vira
+// Textarea editável ao clicar no ícone de editar.
 function EditableField({
   label,
   value,
   onChange,
   editing,
   onToggle,
+  rows = 6,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   editing: boolean;
   onToggle: () => void;
+  rows?: number;
 }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <Label>{label}</Label>
+        <Label className="text-sm font-semibold text-foreground">{label}</Label>
         <Button
           type="button"
           size="icon"
@@ -76,12 +87,12 @@ function EditableField({
         <Textarea
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          rows={5}
+          rows={rows}
           className="resize-y"
           autoFocus
         />
       ) : (
-        <p className="whitespace-pre-wrap rounded-md border border-border bg-surface-muted/30 p-3 text-sm text-foreground">
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
           {value || "Não preenchido."}
         </p>
       )}
@@ -196,6 +207,10 @@ export function JuridicoAgrupamentoForm({
   );
   const valorTotal = useMemo(
     () => valorTotalIniciativas(iniciativaIds, projects),
+    [iniciativaIds, projects],
+  );
+  const financeiro = useMemo(
+    () => resumoFinanceiroTrimestral(iniciativaIds, projects),
     [iniciativaIds, projects],
   );
   const candidatas = useMemo(
@@ -316,49 +331,70 @@ export function JuridicoAgrupamentoForm({
           <ArrowLeft className="size-3.5" /> Agrupamentos
         </Link>
 
-        <div className="mb-6">
-          {initial.aiSuggested && (
-            <div className="mb-2 inline-flex items-center gap-2 text-xs font-medium text-primary">
-              <Sparkles className="size-3.5" /> Originado de uma sugestão da IA
+        <div className="mb-6 rounded-xl border border-border bg-surface p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                Agrupamento
+              </span>
+              {initial.aiSuggested && (
+                <span className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
+                  <Sparkles className="size-3.5" /> Originado de uma sugestão da IA
+                </span>
+              )}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {editingNome ? (
+                  <Input
+                    value={fields.name}
+                    onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
+                    placeholder="Ex.: Automação e Robótica Industrial"
+                    className="h-auto max-w-md text-2xl font-semibold tracking-tight sm:text-3xl"
+                    autoFocus
+                    onBlur={() => setEditingNome(false)}
+                  />
+                ) : (
+                  <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                    {fields.name || "Novo agrupamento"}
+                  </h1>
+                )}
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="size-7 text-muted-foreground hover:text-foreground"
+                  onClick={() => setEditingNome((v) => !v)}
+                >
+                  {editingNome ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
+                </Button>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+                <span>
+                  Iniciativas:{" "}
+                  <span className="font-medium text-foreground">{iniciativaIds.length}</span>
+                </span>
+                <span>
+                  Valor financeiro total:{" "}
+                  <span className="font-medium text-foreground">{brl(valorTotal)}</span>
+                </span>
+                <span>
+                  Diretorias envolvidas:{" "}
+                  <span className="font-medium text-foreground">
+                    {diretorias.length > 0 ? diretorias.join(", ") : "—"}
+                  </span>
+                </span>
+              </div>
             </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            {editingNome ? (
-              <Input
-                value={fields.name}
-                onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
-                placeholder="Ex.: Automação e Robótica Industrial"
-                className="h-auto max-w-md text-xl font-semibold tracking-tight sm:text-2xl"
-                autoFocus
-                onBlur={() => setEditingNome(false)}
-              />
-            ) : (
-              <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-                {fields.name || "Novo agrupamento"}
-              </h1>
+            {isEdicao && agrupamentoExistente && (
+              <div className="shrink-0 pt-1">
+                <JuridicoHistoryDrawer
+                  events={agrupamentoExistente.history}
+                  title="Histórico do agrupamento"
+                  description="Trilha de auditoria simples: quem realizou ações no agrupamento e quando."
+                  triggerLabel="Ver histórico do agrupamento"
+                />
+              </div>
             )}
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="size-7 text-muted-foreground hover:text-foreground"
-              onClick={() => setEditingNome((v) => !v)}
-            >
-              {editingNome ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
-            </Button>
           </div>
-          {isEdicao && agrupamentoExistente && (
-            <JuridicoHistoryDrawer
-              events={agrupamentoExistente.history}
-              title="Histórico do agrupamento"
-              description="Trilha de auditoria simples: quem realizou ações no agrupamento e quando."
-              triggerLabel="Ver histórico do agrupamento"
-            />
-          )}
-          <p className="mt-1 text-sm text-muted-foreground">
-            Organize as iniciativas relacionadas e consolide as informações para avaliação do
-            comitê.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
@@ -371,40 +407,17 @@ export function JuridicoAgrupamentoForm({
               </Button>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label className="text-sm font-semibold text-foreground">Resumo consolidado</Label>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-7 text-muted-foreground hover:text-foreground"
-                  onClick={() => setEditingField((f) => (f === "resumo" ? null : "resumo"))}
-                >
-                  {editingField === "resumo" ? (
-                    <Check className="size-3.5" />
-                  ) : (
-                    <Pencil className="size-3.5" />
-                  )}
-                </Button>
-              </div>
-              {editingField === "resumo" ? (
-                <Textarea
-                  value={fields.resumo}
-                  onChange={(e) => {
-                    setResumoEditado(true);
-                    setFields((f) => ({ ...f, resumo: e.target.value }));
-                  }}
-                  rows={8}
-                  className="resize-y"
-                  autoFocus
-                />
-              ) : (
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
-                  {fields.resumo || "Não preenchido."}
-                </p>
-              )}
-            </div>
+            <EditableField
+              label="Resumo consolidado"
+              value={fields.resumo}
+              editing={editingField === "resumo"}
+              onToggle={() => setEditingField((f) => (f === "resumo" ? null : "resumo"))}
+              onChange={(v) => {
+                setResumoEditado(true);
+                setFields((f) => ({ ...f, resumo: v }));
+              }}
+              rows={8}
+            />
 
             <EditableField
               label="Objetivo comum"
@@ -435,29 +448,12 @@ export function JuridicoAgrupamentoForm({
               }
               onChange={(v) => setFields((f) => ({ ...f, justificativa: v }))}
             />
-
-            <div className="grid grid-cols-2 gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3">
-              <div>
-                <div className="text-xs text-muted-foreground">Quantidade de iniciativas</div>
-                <div className="font-semibold text-foreground">{iniciativaIds.length}</div>
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground">Valor financeiro total</div>
-                <div className="font-semibold text-foreground">{brl(valorTotal)}</div>
-              </div>
-              <div className="col-span-2 sm:col-span-1">
-                <div className="text-xs text-muted-foreground">Diretorias envolvidas</div>
-                <div className="font-semibold text-foreground">
-                  {diretorias.length > 0 ? diretorias.join(", ") : "—"}
-                </div>
-              </div>
-            </div>
           </section>
 
-          {/* Painel lateral — iniciativas do agrupamento */}
+          {/* Painel lateral — iniciativas utilizadas no agrupamento */}
           <aside className="space-y-3 rounded-lg border border-border bg-surface p-6 lg:col-span-2">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Iniciativas do agrupamento</h2>
+              <h2 className="text-sm font-semibold text-foreground">Iniciativas utilizadas</h2>
               <Button
                 size="sm"
                 variant="outline"
@@ -486,6 +482,68 @@ export function JuridicoAgrupamentoForm({
             )}
           </aside>
         </div>
+
+        {/* Resumo financeiro — mesmo modelo e posição usados em Pré-projeto
+            (ver juridico-pre-projeto-apresentacao.tsx), com a evolução por
+            trimestre mostrando todos os períodos, não só 1º/2º. */}
+        <section className="mb-6 rounded-lg border border-border bg-surface p-5">
+          <h2 className="mb-2 text-sm font-semibold text-foreground">Resumo financeiro</h2>
+          <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-3xl font-semibold tabular-nums text-foreground">
+              {brl(financeiro.total)}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              valor financeiro total consolidado de {iniciativaIds.length}{" "}
+              {iniciativaIds.length === 1 ? "iniciativa" : "iniciativas"}
+            </span>
+          </div>
+
+          {financeiro.porTrimestre.length > 0 && (
+            <div className="mb-4">
+              <div className="mb-2 text-xs font-medium text-muted-foreground">
+                Evolução por trimestre
+              </div>
+              <div className="grid gap-2 sm:grid-cols-4">
+                {financeiro.porTrimestre.map((t) => (
+                  <div
+                    key={t.trimestre}
+                    className="rounded-md border border-border p-3 text-center"
+                  >
+                    <div className="text-xs text-muted-foreground">{t.trimestre}</div>
+                    <div className="mt-1 text-sm font-semibold tabular-nums text-foreground">
+                      {brl(t.valor)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {financeiro.porIniciativa.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma iniciativa vinculada.</p>
+          ) : (
+            <div className="overflow-hidden rounded-lg border border-border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Iniciativa</TableHead>
+                    <TableHead>Trimestre</TableHead>
+                    <TableHead className="text-right">Valor financeiro</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {financeiro.porIniciativa.map((r) => (
+                    <TableRow key={r.iniciativa.id}>
+                      <TableCell className="font-medium">{r.iniciativa.name}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{r.trimestre}</TableCell>
+                      <TableCell className="text-right tabular-nums">{brl(r.valor)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </section>
 
         {/* Ações do agrupamento */}
         <div className="mt-6 flex flex-wrap items-center justify-end gap-3">

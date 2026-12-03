@@ -1830,7 +1830,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
     id: nextId("agr"),
     name: "Plataformas de Dados e Inteligência Artificial",
     resumo:
-      "Agrupamento de 3 iniciativas das Diretorias Tecnologia da Informação, Qualidade e Inovação e Pesquisa & Desenvolvimento, relacionadas por inteligência artificial aplicada a dados industriais.",
+      "Agrupamento de 3 iniciativas das Diretorias Tecnologia da Informação, Qualidade e Inovação e Pesquisa & Desenvolvimento, relacionadas por inteligência artificial aplicada a dados industriais. As três frentes partiram de necessidades distintas — manutenção preventiva de equipamentos, controle de qualidade na impressão de etiquetas e otimização da separação de pedidos no armazém — mas convergiram para o mesmo núcleo técnico: modelos de aprendizado de máquina treinados sobre dados operacionais coletados em tempo real pelos sistemas de WMS e MES da companhia. Ao tratá-las como um único desenvolvimento, a empresa reaproveita a mesma infraestrutura de processamento de dados, a mesma equipe de ciência de dados e o mesmo pipeline de validação estatística dos modelos, em vez de reconstruir essa base três vezes de forma isolada. O agrupamento também facilita a avaliação do comitê, que passa a analisar uma proposta coerente de maturidade em inteligência artificial aplicada à operação industrial, com resultados mensuráveis em redução de retrabalho, de paradas não programadas e de tempo de ciclo logístico, em vez de três iniciativas pontuais e aparentemente desconexas.",
     objetivoComum:
       "Consolidar iniciativas de inteligência artificial para previsão, detecção e manutenção preditiva.",
     relacaoAtividades:

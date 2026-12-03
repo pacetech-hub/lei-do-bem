@@ -318,7 +318,25 @@ export function gerarConsolidacaoAgrupamento(
     name: nomes.length > 0 ? `Agrupamento — ${nomes[0]} e correlatas` : "Novo agrupamento",
     resumo:
       membros.length > 0
-        ? `Agrupamento de ${membros.length} iniciativas das Diretorias ${diretorias.join(", ")}, relacionadas por objetivos e atividades de inovação em comum: ${nomes.join("; ")}.`
+        ? `Agrupamento de ${membros.length} iniciativas das Diretorias ${diretorias.join(", ")}, relacionadas por objetivos e atividades de inovação em comum: ${nomes.join("; ")}. ${
+            objetivos.length > 0
+              ? `Em conjunto, essas iniciativas avançam em frentes como ${objetivos
+                  .slice(0, 3)
+                  .map((o) => o.toLowerCase())
+                  .join(
+                    "; ",
+                  )}, o que justifica sua avaliação conjunta pelo comitê em vez do tratamento isolado de cada uma. `
+              : ""
+          }${
+            atividades.length > 0
+              ? `Do ponto de vista técnico, compartilham atividades de inovação como ${atividades
+                  .slice(0, 3)
+                  .map((a) => a.toLowerCase())
+                  .join(
+                    "; ",
+                  )}, o que permite reaproveitar conhecimento, equipe e infraestrutura entre os desenvolvimentos. `
+              : ""
+          }O agrupamento consolida essas frentes num único desenvolvimento, com valor financeiro total de ${valorTotalIniciativas(iniciativaIds, projects).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}, mantendo a rastreabilidade de cada iniciativa de origem ao longo de todo o processo — da análise do Jurídico à submissão ao MCTI.`
         : "Selecione iniciativas para gerar um resumo consolidado.",
     objetivoComum: objetivos[0] ?? "Objetivo comum a ser definido pelo Jurídico.",
     relacaoAtividades:
