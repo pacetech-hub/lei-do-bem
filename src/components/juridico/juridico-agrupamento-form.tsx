@@ -397,11 +397,48 @@ export function JuridicoAgrupamentoForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-          {/* Área principal — informações do agrupamento */}
-          <section className="space-y-5 rounded-lg border border-border bg-surface p-6 lg:col-span-3">
+        {/* 1. Iniciativas agrupadas (1/3) + 2. Informações básicas do
+            agrupamento (2/3), mesma proporção e estilo usados em Pré-projeto
+            (ver juridico-pre-projeto-apresentacao.tsx). */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-10">
+          {/* Painel lateral — iniciativas agrupadas */}
+          <aside className="space-y-3 rounded-lg border border-border bg-surface p-5 lg:col-span-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-foreground">Iniciativas agrupadas</h2>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1"
+                onClick={() => setAddOpen(true)}
+              >
+                <Plus className="size-3.5" /> Adicionar
+              </Button>
+            </div>
+            {membros.length === 0 ? (
+              <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                Nenhuma iniciativa incluída ainda.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {membros.map((p) => (
+                  <li key={p.id}>
+                    <IniciativaCompactCard
+                      project={p}
+                      onRemove={() => setIniciativaIds((ids) => ids.filter((x) => x !== p.id))}
+                      onDevolver={() => setDevolverTarget(p)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </aside>
+
+          {/* Área principal — informações básicas do agrupamento */}
+          <section className="space-y-5 rounded-lg border-2 border-primary/20 bg-surface p-5 lg:col-span-7">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-foreground">Informações do agrupamento</h2>
+              <h2 className="text-base font-semibold text-foreground">
+                Informações básicas do agrupamento
+              </h2>
               <Button variant="outline" size="sm" className="gap-2" onClick={handleGerarIa}>
                 <Sparkles className="size-3.5" /> Gerar sugestão da IA
               </Button>
@@ -449,38 +486,6 @@ export function JuridicoAgrupamentoForm({
               onChange={(v) => setFields((f) => ({ ...f, justificativa: v }))}
             />
           </section>
-
-          {/* Painel lateral — iniciativas utilizadas no agrupamento */}
-          <aside className="space-y-3 rounded-lg border border-border bg-surface p-6 lg:col-span-2">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Iniciativas utilizadas</h2>
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-1"
-                onClick={() => setAddOpen(true)}
-              >
-                <Plus className="size-3.5" /> Adicionar
-              </Button>
-            </div>
-            {membros.length === 0 ? (
-              <p className="rounded-md border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                Nenhuma iniciativa incluída ainda.
-              </p>
-            ) : (
-              <ul className="space-y-3">
-                {membros.map((p) => (
-                  <li key={p.id}>
-                    <IniciativaCompactCard
-                      project={p}
-                      onRemove={() => setIniciativaIds((ids) => ids.filter((x) => x !== p.id))}
-                      onDevolver={() => setDevolverTarget(p)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </aside>
         </div>
 
         {/* Resumo financeiro — mesmo modelo e posição usados em Pré-projeto
