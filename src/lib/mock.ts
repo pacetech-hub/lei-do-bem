@@ -1547,6 +1547,11 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
   const tpExtra2Id = nextId("tp");
   const tpExtra3Id = nextId("tp");
   const matExtra2Id = nextId("mat");
+  const matExtra3Id = nextId("mat");
+  const func1Id = nextId("fn");
+  const func2Id = nextId("fn");
+  const func3Id = nextId("fn");
+  const func4Id = nextId("fn");
   iniciativaTesteTrimestre.thirdParties = [
     ...iniciativaTesteTrimestre.thirdParties,
     {
@@ -1596,7 +1601,115 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       materialDescription: "Sensores e componentes eletrônicos para prototipagem.",
       usageDescription: "Montagem do protótipo de integração de dados.",
     },
+    {
+      id: matExtra3Id,
+      supplier: MOCK_SUPPLIERS[4].name,
+      cnpj: MOCK_SUPPLIERS[4].cnpj,
+      invoice: "NF-005488",
+      grossValue: 12800,
+      netValue: 12800,
+      materialDescription: "Compra de produtos — licenças e módulos de BI para o ambiente de testes.",
+      usageDescription: "Ambiente de homologação do BI de compras.",
+    },
   ];
+  iniciativaTesteTrimestre.employees = [
+    ...iniciativaTesteTrimestre.employees,
+    {
+      id: func1Id,
+      code: "F-2201",
+      name: "Juliana Prado",
+      role: "Analista de Dados Sênior",
+      activity: "Modelagem do BI de compras e integração com o ERP.",
+      totalHours: 220,
+      eligibleHours: 180,
+    },
+    {
+      id: func2Id,
+      code: "F-2202",
+      name: "Rodrigo Tanaka",
+      role: "Engenheiro de Software",
+      activity: "Desenvolvimento das integrações de dados de compra interna.",
+      totalHours: 200,
+      eligibleHours: 160,
+    },
+    {
+      id: func3Id,
+      code: "F-2203",
+      name: "Camila Duarte",
+      role: "Especialista em Compras",
+      activity: "Levantamento de requisitos e validação funcional do BI.",
+      totalHours: 140,
+      eligibleHours: 110,
+    },
+    {
+      id: func4Id,
+      code: "F-2204",
+      name: "Felipe Nogueira",
+      role: "Cientista de Dados",
+      activity: "Construção dos modelos preditivos de gestão de compra interna.",
+      totalHours: 180,
+      eligibleHours: 150,
+    },
+  ];
+  // Teste: preenche todas as perguntas de Detalhes da iniciativa com texto
+  // extenso, para avaliar a leitura do bloco quando totalmente respondido.
+  iniciativaTesteTrimestre.answers = {
+    ...iniciativaTesteTrimestre.answers,
+    inov_1:
+      "Sim. Não existe, hoje, nenhuma célula de solda robotizada em operação na empresa, e o levantamento de mercado indicou que a maioria das linhas de montagem do setor ainda opera com solda manual ou semiautomática, o que torna este desenvolvimento novo tanto para a empresa quanto para o segmento em que ela atua.",
+    inov_2:
+      "A automação da solda foi escolhida por concentrar o maior índice histórico de retrabalho da linha de montagem, por exigir um nível de repetibilidade que a solda manual não consegue garantir de forma consistente turno após turno, e por representar o gargalo que mais limita o aumento de produtividade da célula.",
+    inov_3:
+      "Desenvolver uma célula de automação industrial com solda robotizada para a linha de montagem principal, capaz de executar trajetórias de solda com repetibilidade superior à do processo manual e de se integrar aos sistemas de supervisão já existentes na planta.",
+    inov_4:
+      "Na tecnologia anterior, a solda era realizada manualmente por operadores treinados, com parâmetros ajustados visualmente a cada peça, o que gerava variação de qualidade entre turnos e entre operadores. Na nova tecnologia, um braço robótico executa a solda a partir de trajetórias programadas e parâmetros validados em bancada, com sensores de acompanhamento em tempo real, reduzindo a variabilidade do processo.",
+    inov_5:
+      "Sim. Foi realizado um levantamento com fornecedores de células robotizadas e visitas técnicas a duas plantas do grupo que já avaliam automação parcial, além de um benchmark com publicações do setor sobre taxas de retrabalho em linhas de solda manual versus robotizada.",
+    inov_6:
+      "Espera-se redução do índice de retrabalho na linha de montagem, aumento de produtividade pela maior velocidade e repetibilidade da solda, padronização da qualidade entre turnos e geração de dados de processo que hoje não existem, por não haver instrumentação na solda manual.",
+    inov_7:
+      "O cenário que motivou o desenvolvimento foi o aumento sustentado do índice de retrabalho na linha de montagem principal nos últimos dois anos, aliado à dificuldade de reter mão de obra qualificada para solda manual e à necessidade de rastreabilidade de processo exigida pelos clientes.",
+    inov_8:
+      "Alto índice de retrabalho e variabilidade na solda manual da linha de montagem, com impacto direto em custo, prazo de entrega e necessidade de retrabalho posterior em estações seguintes da linha.",
+    inov_9:
+      "Célula robotizada para solda automatizada, composta por um braço robótico de seis eixos, sistema de fixação específico para as peças da linha, sensores de acompanhamento de trajetória e integração com o sistema supervisório da planta, reduzindo a variabilidade do processo manual e permitindo o registro histórico dos parâmetros de solda utilizados em cada peça.",
+    inov_10:
+      "Redução do retrabalho e do consumo de material associado a ele, aumento de produtividade da linha de montagem, melhoria da ergonomia ao remover a tarefa de solda manual dos operadores e geração de dados de processo para futuras iniciativas de manutenção preditiva.",
+    inov_11:
+      "O desenvolvimento gerou conhecimento interno sobre programação de trajetórias de solda robotizada, integração de braços robóticos a linhas de montagem já existentes e definição de parâmetros de solda por tipo de peça, conhecimento que não existia previamente na equipe de engenharia.",
+    barr_1:
+      "A principal dificuldade foi adaptar a célula robotizada às peças existentes na linha, que não foram originalmente projetadas para fixação automatizada, exigindo o desenvolvimento de dispositivos de fixação específicos e diversas rodadas de ajuste fino de trajetória.",
+    barr_2:
+      "Entre as possíveis falhas identificadas estão a perda de repetibilidade por desgaste dos dispositivos de fixação ao longo do tempo e a necessidade de recalibração da trajetória sempre que houver alteração relevante no lote de peças recebido.",
+    barr_3:
+      "Foram necessárias competências de programação de robótica industrial, soldagem e metalurgia (para validação dos parâmetros de solda) e integração de sistemas supervisórios, com apoio pontual de um fornecedor especializado em integração de células robotizadas.",
+    barr_4:
+      "A equipe desenvolveu conhecimento próprio sobre a relação entre velocidade de trajetória, corrente de solda e qualidade do cordão de solda para as ligas metálicas utilizadas na linha, conhecimento que passa a ser aplicável a outras células futuras.",
+    barr_5:
+      "O espaço físico disponível ao redor da linha de montagem limitou o raio de alcance do braço robótico escolhido, exigindo um layout compacto da célula e restringindo a quantidade de pontos de solda executáveis sem reposicionamento da peça.",
+    barr_6:
+      "Para superar os desafios, a equipe adotou um ciclo iterativo de testes em bancada antes de qualquer alteração na linha real, validando cada ajuste de trajetória e parâmetro de solda isoladamente antes de integrá-lo ao processo completo.",
+    barr_7:
+      "Foram realizados testes de trajetória em bancada com peças de descarte, testes de resistência mecânica do cordão de solda resultante e testes de integração com o sistema supervisório antes da entrada em operação da célula na linha.",
+    barr_8:
+      "Foi adotado um procedimento formal de validação em três etapas — bancada, piloto controlado na linha e operação plena — com critérios de aceite documentados para cada etapa antes de avançar para a seguinte.",
+    barr_9:
+      "Os principais riscos identificados foram a parada da linha durante a integração da célula, a necessidade de retrabalho de peças fora de especificação dimensional e a curva de aprendizado da equipe de manutenção para o novo equipamento.",
+    met_1:
+      "A empresa utiliza uma metodologia de desenvolvimento por fases, com validação técnica em bancada antes de qualquer intervenção na linha de produção, seguida de piloto controlado e só então operação plena, sempre com registro documentado de cada etapa.",
+    met_2:
+      "Projeto e integração de braço robótico, programação de trajetórias de solda, validação dos parâmetros de solda em bancada, testes de automação industrial em bancada, piloto controlado na linha real e, por fim, operação plena da célula na linha de montagem principal.",
+    met_3:
+      "Espera-se reduzir o índice de retrabalho da linha de montagem em patamar relevante, aumentar a produtividade pela maior velocidade de execução da solda e padronizar a qualidade do cordão de solda entre os diferentes turnos de operação.",
+    met_4:
+      "Os primeiros resultados obtidos em bancada confirmaram a viabilidade técnica da trajetória programada, com redução já observada no índice de retrabalho durante os testes piloto realizados na linha real.",
+    met_5:
+      "Foram necessárias competências de programação de robótica industrial, soldagem, metrologia para validação dimensional das peças e integração de sistemas supervisórios de chão de fábrica.",
+    met_6:
+      "No ano base, foram concluídas a especificação técnica da célula, a integração do braço robótico à linha, os testes de trajetória em bancada e o início da operação piloto controlada na linha de montagem.",
+    met_7:
+      "Os resultados alcançados até o momento incluem a redução mensurável do índice de retrabalho nos lotes já processados pela célula robotizada e a consolidação dos parâmetros de solda validados para os principais tipos de peça da linha.",
+  };
   iniciativaTesteTrimestre.despesaDecisions = {
     ...iniciativaTesteTrimestre.despesaDecisions,
     [tpExtraId]: {
@@ -1628,6 +1741,36 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       decidedAt: daysAgo(20),
       decidedBy: ROLE_USERS.controladoria.name,
       snapshotValue: 3400,
+    },
+    [matExtra3Id]: {
+      status: "validada",
+      decidedAt: daysAgo(10),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 12800,
+    },
+    [func1Id]: {
+      status: "validada",
+      decidedAt: daysAgo(30),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 180,
+    },
+    [func2Id]: {
+      status: "validada",
+      decidedAt: daysAgo(30),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 160,
+    },
+    [func3Id]: {
+      status: "validada",
+      decidedAt: daysAgo(20),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 110,
+    },
+    [func4Id]: {
+      status: "validada",
+      decidedAt: daysAgo(10),
+      decidedBy: ROLE_USERS.controladoria.name,
+      snapshotValue: 150,
     },
   };
   iniciativaTesteTrimestre.trimestres = [

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertTriangle, CheckCircle2, Clock, FileStack, RotateCcw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, FileStack, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -74,6 +84,12 @@ function splitRoundRobin<T>(items: T[], buckets: number): T[][] {
   return result;
 }
 
+// Nome da única iniciativa usada para testar um layout alternativo da ficha
+// (Detalhes ao lado de Informações básicas, Informações financeiras só com
+// dados financeiros, Evolução por trimestre separada, barra de ações em 3
+// botões) antes de decidir se vira o padrão para todas as iniciativas.
+const INICIATIVA_TESTE_LAYOUT = "INTELLIPROCURE BI NA GESTÃO DE COMPRA INTERNA";
+
 function QAList({
   questions,
   project,
@@ -130,6 +146,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
 
   const despesasPorTrimestre = splitRoundRobin(despesas, 4);
   const recursosPorTrimestre = splitRoundRobin(project.resources, 4);
+  const testeLayout = project.name === INICIATIVA_TESTE_LAYOUT;
 
   const agrupamentosDisponiveis = agrupamentos.filter((a) => !a.preProjetoId);
 
@@ -137,6 +154,10 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
   const [motivoDevolucao, setMotivoDevolucao] = useState("");
   const [revisaoOpen, setRevisaoOpen] = useState(false);
   const [motivoRevisao, setMotivoRevisao] = useState("");
+  const [descartarOpen, setDescartarOpen] = useState(false);
+  const [ajustesOpen, setAjustesOpen] = useState(false);
+  const [tipoAjuste, setTipoAjuste] = useState<"financeiro" | "conteudo">("conteudo");
+  const [motivoAjuste, setMotivoAjuste] = useState("");
   const [trimestreOpen, setTrimestreOpen] = useState(false);
   const [trimestreAno, setTrimestreAno] = useState(new Date(project.startDate).getFullYear());
   const [trimestreNumero, setTrimestreNumero] = useState<1 | 2 | 3 | 4>(1);
@@ -204,6 +225,46 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
     setRevisaoOpen(false);
     setMotivoRevisao("");
     toast.success("Revisão de valor financeiro solicitada.");
+  };
+
+  const handleDescartar = () => {
+    updateProject(project.id, {
+      juridicoDecisao: {
+        status: "descartada",
+        data: new Date().toISOString(),
+        responsavel: ROLE_USERS.juridico.name,
+      },
+      controladoriaHistory: appendHistory("descartou a iniciativa"),
+    });
+    setDescartarOpen(false);
+    toast.success("Iniciativa descartada.");
+    navigate({ to: "/juridico/iniciativas" });
+  };
+
+  const handleConfirmarAjuste = () => {
+    if (!motivoAjuste.trim()) {
+      toast.error("Descreva o ajuste solicitado.");
+      return;
+    }
+    const destinoDescricao = tipoAjuste === "financeiro" ? "à Controladoria" : "ao Revisor";
+    updateProject(project.id, {
+      ...(tipoAjuste === "financeiro"
+        ? { controladoriaStatus: "aguardando_analise" as const }
+        : { status: "revisao" as const, controladoriaStatus: "devolvida_revisor" as const }),
+      juridicoDecisao: {
+        status: "ajuste_solicitado",
+        data: new Date().toISOString(),
+        responsavel: ROLE_USERS.juridico.name,
+        motivo: motivoAjuste.trim(),
+      },
+      controladoriaHistory: appendHistory(
+        `solicitou ajuste de ${tipoAjuste === "financeiro" ? "financeiro" : "conteúdo"} e devolveu ${destinoDescricao}: ${motivoAjuste.trim()}`,
+      ),
+    });
+    setAjustesOpen(false);
+    setMotivoAjuste("");
+    toast.success(`Iniciativa devolvida ${destinoDescricao}.`);
+    navigate({ to: "/juridico/iniciativas" });
   };
 
   const handleAbrirTrimestre = (ano: number, trimestre: 1 | 2 | 3 | 4, resumo?: string) => {
@@ -277,12 +338,13 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
     lista: ReturnType<typeof despesaRefs>,
     total: number,
     compact?: boolean,
+    labelPrimeiraColuna: string = "Despesa",
   ) => (
     <div className="overflow-hidden rounded-lg border border-border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Despesa</TableHead>
+            <TableHead>{labelPrimeiraColuna}</TableHead>
             <TableHead>Detalhe</TableHead>
             <TableHead className="text-right">Valor</TableHead>
           </TableRow>
@@ -323,7 +385,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
   );
 
   return (
-    <div className="pb-10">
+    <div className={testeLayout ? "pb-20" : "pb-10"}>
       <main className="mx-auto max-w-[1400px] px-6 py-8">
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -370,7 +432,8 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
           </div>
         )}
 
-        {/* 1. Informações básicas (30%) + 2. Informações financeiras (70%), lado a lado */}
+        {/* 1. Informações básicas (30%) + 2. Informações financeiras ou
+            Detalhes da iniciativa (70%, teste), lado a lado */}
         <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-10">
           <section className="rounded-lg border border-border bg-surface p-5 lg:col-span-3">
             <h2 className="mb-4 text-base font-semibold text-foreground">Informações básicas</h2>
@@ -441,84 +504,62 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
             </div>
           </section>
 
-          {/* Informações financeiras — organizadas por trimestre, mesma
-              solução usada nos projetos (ver juridico-projeto-elaboracao.tsx):
-              a iniciativa continua sendo um único registro, cada entrada é
-              uma fotografia preservada. */}
           <section className="rounded-lg border-2 border-primary/20 bg-surface p-5 lg:col-span-7">
-            <h2 className="mb-4 text-base font-semibold text-foreground">
-              Informações financeiras
-            </h2>
-            <div className="space-y-3">
-              {trimestreSlotsAtuais.map((slot, i) => {
-                const despesasDoTrimestre = despesasPorTrimestre[i] ?? [];
-                const recursosDoTrimestre = recursosPorTrimestre[i] ?? [];
-                const subtotalTrimestre = despesasDoTrimestre
-                  .filter((d) => d.type !== "funcionario")
-                  .reduce((s, d) => s + d.value, 0);
+            {testeLayout ? (
+              <>
+                <h2 className="mb-4 text-base font-semibold text-foreground">
+                  Detalhes da iniciativa
+                </h2>
+                <Accordion type="multiple" defaultValue={["inovador"]}>
+                  <AccordionItem value="inovador">
+                    <AccordionTrigger>Elemento Tecnologicamente Novo ou Inovador</AccordionTrigger>
+                    <AccordionContent>
+                      <QAList questions={QUESTIONS_INOVADOR} project={project} />
+                    </AccordionContent>
+                  </AccordionItem>
 
-                return (
-                  <div
-                    key={slot.trimestre}
-                    className={
-                      slot.registro
-                        ? "rounded-md border border-border p-3 text-sm"
-                        : "rounded-md border border-dashed border-border p-3 text-sm"
-                    }
-                  >
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                      <span
-                        className={
-                          slot.registro
-                            ? "font-medium text-foreground"
-                            : "font-medium text-muted-foreground"
-                        }
-                      >
-                        {slot.trimestre}º trimestre/{slot.ano}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        onClick={() =>
-                          handleAbrirTrimestre(slot.ano, slot.trimestre, slot.registro?.resumo)
-                        }
-                      >
-                        {slot.registro ? "Atualizar" : "Registrar"}
-                      </Button>
-                    </div>
-                    {slot.registro ? (
-                      <>
-                        <p className="text-foreground">{slot.registro.resumo}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Registrado por {slot.registro.createdBy} em{" "}
-                          {fmtDate(slot.registro.createdAt)}
-                        </p>
-                      </>
-                    ) : (
-                      <p className="text-muted-foreground">Nenhum registro para este trimestre.</p>
-                    )}
+                  <AccordionItem value="barreiras">
+                    <AccordionTrigger>Barreiras e Desafios Tecnológicos</AccordionTrigger>
+                    <AccordionContent>
+                      <QAList questions={QUESTIONS_BARREIRAS} project={project} />
+                    </AccordionContent>
+                  </AccordionItem>
 
-                    <div className="mt-3 border-t border-border pt-3">
-                      <div className="mb-2 text-xs text-muted-foreground">
-                        Despesas e recursos do trimestre
-                      </div>
-                      {despesasDoTrimestre.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          Nenhuma despesa neste trimestre.
-                        </p>
+                  <AccordionItem value="metodologia">
+                    <AccordionTrigger>Metodologia e Métodos Utilizados</AccordionTrigger>
+                    <AccordionContent>
+                      <QAList questions={QUESTIONS_METODOLOGIA} project={project} />
+                    </AccordionContent>
+                  </AccordionItem>
+
+                  <AccordionItem value="evidencias">
+                    <AccordionTrigger>Evidências</AccordionTrigger>
+                    <AccordionContent>
+                      {evidencias.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">Nenhum documento anexado.</p>
                       ) : (
-                        renderDespesasTable(despesasDoTrimestre, subtotalTrimestre, true)
+                        <ul className="space-y-2">
+                          {evidencias.map((a) => (
+                            <li key={a.id} className="flex items-center justify-between text-sm">
+                              <span className="text-foreground">{a.name}</span>
+                              <span className="text-xs text-muted-foreground">
+                                enviado por {a.uploadedBy} em {fmtDate(a.uploadedAt)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
                       )}
+                    </AccordionContent>
+                  </AccordionItem>
 
-                      <div className="mt-3 text-xs text-muted-foreground">Recursos</div>
-                      {recursosDoTrimestre.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          Nenhum recurso neste trimestre.
-                        </p>
+                  <AccordionItem value="recursos">
+                    <AccordionTrigger>Recursos</AccordionTrigger>
+                    <AccordionContent>
+                      {project.resources.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">Nenhum recurso cadastrado.</p>
                       ) : (
-                        <ul className="mt-1 space-y-0.5 text-xs text-foreground">
-                          {recursosDoTrimestre.map((r) => (
+                        <ul className="space-y-1 text-sm text-foreground">
+                          {project.resources.map((r) => (
                             <li key={r.id}>
                               {r.name}
                               {r.role ? ` — ${r.role}` : ""} · {r.area}
@@ -527,7 +568,198 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
                           ))}
                         </ul>
                       )}
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </>
+            ) : (
+              <>
+                {/* Informações financeiras — organizadas por trimestre, mesma
+                    solução usada nos projetos (ver juridico-projeto-elaboracao.tsx):
+                    a iniciativa continua sendo um único registro, cada entrada é
+                    uma fotografia preservada. */}
+                <h2 className="mb-4 text-base font-semibold text-foreground">
+                  Informações financeiras
+                </h2>
+                <div className="space-y-3">
+                  {trimestreSlotsAtuais.map((slot, i) => {
+                    const despesasDoTrimestre = despesasPorTrimestre[i] ?? [];
+                    const recursosDoTrimestre = recursosPorTrimestre[i] ?? [];
+                    const subtotalTrimestre = despesasDoTrimestre
+                      .filter((d) => d.type !== "funcionario")
+                      .reduce((s, d) => s + d.value, 0);
+
+                    return (
+                      <div
+                        key={slot.trimestre}
+                        className={
+                          slot.registro
+                            ? "rounded-md border border-border p-3 text-sm"
+                            : "rounded-md border border-dashed border-border p-3 text-sm"
+                        }
+                      >
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <span
+                            className={
+                              slot.registro
+                                ? "font-medium text-foreground"
+                                : "font-medium text-muted-foreground"
+                            }
+                          >
+                            {slot.trimestre}º trimestre/{slot.ano}
+                          </span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-xs"
+                            onClick={() =>
+                              handleAbrirTrimestre(slot.ano, slot.trimestre, slot.registro?.resumo)
+                            }
+                          >
+                            {slot.registro ? "Atualizar" : "Registrar"}
+                          </Button>
+                        </div>
+                        {slot.registro ? (
+                          <>
+                            <p className="text-foreground">{slot.registro.resumo}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              Registrado por {slot.registro.createdBy} em{" "}
+                              {fmtDate(slot.registro.createdAt)}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="text-muted-foreground">
+                            Nenhum registro para este trimestre.
+                          </p>
+                        )}
+
+                        <div className="mt-3 border-t border-border pt-3">
+                          <div className="mb-2 text-xs text-muted-foreground">
+                            Despesas e recursos do trimestre
+                          </div>
+                          {despesasDoTrimestre.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">
+                              Nenhuma despesa neste trimestre.
+                            </p>
+                          ) : (
+                            renderDespesasTable(despesasDoTrimestre, subtotalTrimestre, true)
+                          )}
+
+                          <div className="mt-3 text-xs text-muted-foreground">Recursos</div>
+                          {recursosDoTrimestre.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">
+                              Nenhum recurso neste trimestre.
+                            </p>
+                          ) : (
+                            <ul className="mt-1 space-y-0.5 text-xs text-foreground">
+                              {recursosDoTrimestre.map((r) => (
+                                <li key={r.id}>
+                                  {r.name}
+                                  {r.role ? ` — ${r.role}` : ""} · {r.area}
+                                  {!r.active && " (inativo)"}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between rounded-md border border-border bg-surface-muted/40 p-3">
+                  <span className="text-sm font-medium text-foreground">Total considerado</span>
+                  <span className="text-sm font-semibold tabular-nums text-foreground">
+                    {brl(valorConsiderado(project))}
+                  </span>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+
+        {testeLayout && (
+          /* Evolução por trimestre — mesmo formato usado em Projetos (ver
+              juridico-projeto-elaboracao.tsx), sem o botão de registrar outro
+              ano; concentra o texto que antes ficava junto dos dados
+              financeiros. */
+          <section className="mb-8 rounded-lg border border-border bg-surface p-5">
+            <h2 className="mb-4 text-base font-semibold text-foreground">Evolução por trimestre</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {trimestreSlotsAtuais.map((slot) => (
+                <div
+                  key={slot.trimestre}
+                  className={
+                    slot.registro
+                      ? "rounded-md border border-border p-3 text-sm"
+                      : "rounded-md border border-dashed border-border p-3 text-sm"
+                  }
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span
+                      className={
+                        slot.registro
+                          ? "font-medium text-foreground"
+                          : "font-medium text-muted-foreground"
+                      }
+                    >
+                      {slot.trimestre}º trimestre/{slot.ano}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-xs"
+                      onClick={() =>
+                        handleAbrirTrimestre(slot.ano, slot.trimestre, slot.registro?.resumo)
+                      }
+                    >
+                      {slot.registro ? "Atualizar" : "Registrar"}
+                    </Button>
+                  </div>
+                  {slot.registro ? (
+                    <>
+                      <p className="text-foreground">{slot.registro.resumo}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Registrado por {slot.registro.createdBy} em{" "}
+                        {fmtDate(slot.registro.createdAt)}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-muted-foreground">Nenhum registro para este trimestre.</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {testeLayout && (
+          /* Informações financeiras — teste: só dados financeiros, sem o
+              texto de evolução (que foi para a seção acima) nem a lista de
+              recursos humanos (já disponível em Detalhes da iniciativa). */
+          <section className="mb-8 rounded-lg border border-border bg-surface p-5">
+            <h2 className="mb-4 text-base font-semibold text-foreground">
+              Informações financeiras
+            </h2>
+            <div className="space-y-3">
+              {trimestreSlotsAtuais.map((slot, i) => {
+                const despesasDoTrimestre = despesasPorTrimestre[i] ?? [];
+                const subtotalTrimestre = despesasDoTrimestre
+                  .filter((d) => d.type !== "funcionario")
+                  .reduce((s, d) => s + d.value, 0);
+
+                return (
+                  <div key={slot.trimestre} className="rounded-md border border-border p-3 text-sm">
+                    <div className="mb-2 font-medium text-foreground">
+                      {slot.trimestre}º trimestre/{slot.ano}
                     </div>
+                    {despesasDoTrimestre.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        Nenhum recurso neste trimestre.
+                      </p>
+                    ) : (
+                      renderDespesasTable(despesasDoTrimestre, subtotalTrimestre, true, "Recurso")
+                    )}
                   </div>
                 );
               })}
@@ -540,93 +772,55 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               </span>
             </div>
           </section>
-        </div>
-
-        {/* 3. Detalhes da iniciativa */}
-        <section className="mb-8 rounded-lg border border-border bg-surface p-5">
-          <h2 className="mb-4 text-base font-semibold text-foreground">Detalhes da iniciativa</h2>
-          <Accordion type="multiple" defaultValue={["inovador"]}>
-            <AccordionItem value="inovador">
-              <AccordionTrigger>Elemento Tecnologicamente Novo ou Inovador</AccordionTrigger>
-              <AccordionContent>
-                <QAList questions={QUESTIONS_INOVADOR} project={project} />
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="barreiras">
-              <AccordionTrigger>Barreiras e Desafios Tecnológicos</AccordionTrigger>
-              <AccordionContent>
-                <QAList questions={QUESTIONS_BARREIRAS} project={project} />
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="metodologia">
-              <AccordionTrigger>Metodologia e Métodos Utilizados</AccordionTrigger>
-              <AccordionContent>
-                <QAList questions={QUESTIONS_METODOLOGIA} project={project} />
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="evidencias">
-              <AccordionTrigger>Evidências</AccordionTrigger>
-              <AccordionContent>
-                {evidencias.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhum documento anexado.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {evidencias.map((a) => (
-                      <li key={a.id} className="flex items-center justify-between text-sm">
-                        <span className="text-foreground">{a.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          enviado por {a.uploadedBy} em {fmtDate(a.uploadedAt)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </AccordionContent>
-            </AccordionItem>
-
-            <AccordionItem value="recursos">
-              <AccordionTrigger>Recursos</AccordionTrigger>
-              <AccordionContent>
-                {project.resources.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhum recurso cadastrado.</p>
-                ) : (
-                  <ul className="space-y-1 text-sm text-foreground">
-                    {project.resources.map((r) => (
-                      <li key={r.id}>
-                        {r.name}
-                        {r.role ? ` — ${r.role}` : ""} · {r.area}
-                        {!r.active && " (inativo)"}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </AccordionContent>
-            </AccordionItem>
-          </Accordion>
-        </section>
+        )}
 
         {/* Barra fixa de ações */}
-        <div className="sticky bottom-0 -mx-6 mt-8 border-t border-border bg-background/95 px-6 py-4 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
-          <div className="flex flex-col-reverse items-stretch justify-end gap-2 sm:flex-row sm:items-center">
-            <Button variant="outline" className="gap-2" onClick={() => setRevisaoOpen(true)}>
-              <AlertTriangle className="size-3.5" /> Solicitar revisão financeira
-            </Button>
+        {!testeLayout && (
+          <div className="sticky bottom-0 -mx-6 mt-8 border-t border-border bg-background/95 px-6 py-4 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
+            <div className="flex flex-col-reverse items-stretch justify-end gap-2 sm:flex-row sm:items-center">
+              <Button variant="outline" className="gap-2" onClick={() => setRevisaoOpen(true)}>
+                <AlertTriangle className="size-3.5" /> Solicitar revisão financeira
+              </Button>
+              <Button
+                variant="outline"
+                className="gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+                onClick={() => setDevolverOpen(true)}
+              >
+                <RotateCcw className="size-3.5" /> Devolver para ajustes
+              </Button>
+              <Button className="gap-2" onClick={() => setAprovarOpen(true)}>
+                <CheckCircle2 className="size-4" /> Aprovar iniciativa
+              </Button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Barra fixa de ações — teste: 3 botões, mesmo padrão usado em outros
+          perfis (ver project-ficha.tsx), ocupando toda a largura da tela. */}
+      {testeLayout && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-2 px-6 py-3">
             <Button
               variant="outline"
               className="gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
-              onClick={() => setDevolverOpen(true)}
+              onClick={() => setDescartarOpen(true)}
             >
-              <RotateCcw className="size-3.5" /> Devolver para ajustes
+              <Trash2 className="size-3.5" /> Descartar iniciativa
             </Button>
-            <Button className="gap-2" onClick={() => setAprovarOpen(true)}>
+            <Button variant="outline" className="gap-2" onClick={() => setAjustesOpen(true)}>
+              <AlertTriangle className="size-3.5" /> Solicitar ajustes
+            </Button>
+            <Button
+              variant="destructive"
+              className="ml-auto gap-2"
+              onClick={() => setAprovarOpen(true)}
+            >
               <CheckCircle2 className="size-4" /> Aprovar iniciativa
             </Button>
           </div>
         </div>
-      </main>
+      )}
 
       <Dialog open={devolverOpen} onOpenChange={setDevolverOpen}>
         <DialogContent>
@@ -681,6 +875,70 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               Cancelar
             </Button>
             <Button onClick={handleSolicitarRevisaoFinanceira}>Solicitar revisão</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={descartarOpen} onOpenChange={setDescartarOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Descartar iniciativa?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A iniciativa não é excluída — apenas passa a ter o status "Descartada" e some das
+              pendências do Jurídico.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDescartar}>Descartar iniciativa</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog open={ajustesOpen} onOpenChange={setAjustesOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Solicitar ajustes</DialogTitle>
+            <DialogDescription>
+              Escolha se o ajuste é de valor financeiro (volta para a Controladoria) ou de conteúdo
+              (volta para o Revisor) e descreva o que precisa ser corrigido.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Tipo de ajuste</Label>
+              <Select
+                value={tipoAjuste}
+                onValueChange={(v) => setTipoAjuste(v as "financeiro" | "conteudo")}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="financeiro">Financeiro</SelectItem>
+                  <SelectItem value="conteudo">Revisão de conteúdo</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Descreva o ajuste solicitado</Label>
+              <Textarea
+                value={motivoAjuste}
+                onChange={(e) => setMotivoAjuste(e.target.value)}
+                rows={4}
+                placeholder="Descreva o que precisa ser ajustado."
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setAjustesOpen(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={handleConfirmarAjuste}>
+              {tipoAjuste === "financeiro"
+                ? "Devolver para Controladoria"
+                : "Devolver para Revisor"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
