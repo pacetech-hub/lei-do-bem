@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Check, Pencil, Plus, Sparkles } from "lucide-react";
+import { ArrowLeft, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -48,53 +48,6 @@ interface ConsolidacaoFields {
   objetivoComum: string;
   relacaoAtividades: string;
   justificativa: string;
-}
-
-// Campo "fechado" por padrão — mostra o texto como leitura, só vira Textarea
-// editável ao clicar no ícone de editar (ver escopo do Jurídico, mesma
-// semelhança visual buscada com a página de Pré-projeto).
-function EditableField({
-  label,
-  value,
-  onChange,
-  editing,
-  onToggle,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  editing: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <Label>{label}</Label>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="size-7 text-muted-foreground hover:text-foreground"
-          onClick={onToggle}
-        >
-          {editing ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
-        </Button>
-      </div>
-      {editing ? (
-        <Textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={5}
-          className="resize-y"
-          autoFocus
-        />
-      ) : (
-        <p className="whitespace-pre-wrap rounded-md border border-border bg-surface-muted/30 p-3 text-sm text-foreground">
-          {value || "Não preenchido."}
-        </p>
-      )}
-    </div>
-  );
 }
 
 function computeInitial(
@@ -176,7 +129,6 @@ export function JuridicoAgrupamentoForm({
   const [iniciativaIds, setIniciativaIds] = useState<string[]>(initial.iniciativaIds);
   const [resumoEditado, setResumoEditado] = useState(initial.resumoEditado);
   const [addOpen, setAddOpen] = useState(false);
-  const [editingField, setEditingField] = useState<keyof ConsolidacaoFields | null>(null);
   const [confirmIaOpen, setConfirmIaOpen] = useState(false);
   const [pendingIaFields, setPendingIaFields] = useState<ConsolidacaoFields | null>(null);
   const [devolverTarget, setDevolverTarget] = useState<Project | null>(null);
@@ -315,50 +267,103 @@ export function JuridicoAgrupamentoForm({
           <ArrowLeft className="size-3.5" /> Agrupamentos
         </Link>
 
-        {/* Cabeçalho — mesma hierarquia da página de Pré-projeto (ver
-            juridico-pre-projeto-apresentacao.tsx): badge > nome > metadados */}
-        <div className="mb-6 rounded-xl border border-border bg-surface p-6">
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-            Agrupamento
-          </span>
+        <div className="mb-6">
           {initial.aiSuggested && (
-            <span className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
+            <div className="mb-2 inline-flex items-center gap-2 text-xs font-medium text-primary">
               <Sparkles className="size-3.5" /> Originado de uma sugestão da IA
-            </span>
+            </div>
           )}
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            {isEdicao ? `Agrupamento: ${fields.name || "sem nome"}` : "Novo agrupamento"}
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            {isEdicao ? "Revisar agrupamento" : "Novo agrupamento"}
           </h1>
-          <div className="mt-4 max-w-md space-y-2">
-            <Label>Nome do agrupamento</Label>
-            <Input
-              value={fields.name}
-              onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
-              placeholder="Ex.: Automação e Robótica Industrial"
-            />
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            <span>
-              Iniciativas:{" "}
-              <span className="font-medium text-foreground">{iniciativaIds.length}</span>
-            </span>
-            <span>
-              Valor financeiro total:{" "}
-              <span className="font-medium text-foreground">{brl(valorTotal)}</span>
-            </span>
-            <span>
-              Diretorias envolvidas:{" "}
-              <span className="font-medium text-foreground">
-                {diretorias.length > 0 ? diretorias.join(", ") : "—"}
-              </span>
-            </span>
-          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Organize as iniciativas relacionadas e consolide as informações para avaliação do
+            comitê.
+          </p>
         </div>
 
-        {/* 1. Iniciativas do agrupamento (30%) + 2. Detalhamento (70%), nos
-            mesmos moldes da página de Pré-projeto */}
-        <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-10">
-          <aside className="space-y-3 rounded-lg border border-border bg-surface p-5 lg:col-span-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+          {/* Área principal — informações do agrupamento */}
+          <section className="space-y-5 rounded-lg border border-border bg-surface p-6 lg:col-span-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-foreground">Informações do agrupamento</h2>
+              <Button variant="outline" size="sm" className="gap-2" onClick={handleGerarIa}>
+                <Sparkles className="size-3.5" /> Gerar sugestão da IA
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Nome do agrupamento</Label>
+              <Input
+                value={fields.name}
+                onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
+                placeholder="Ex.: Automação e Robótica Industrial"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Resumo consolidado</Label>
+              <Textarea
+                value={fields.resumo}
+                onChange={(e) => {
+                  setResumoEditado(true);
+                  setFields((f) => ({ ...f, resumo: e.target.value }));
+                }}
+                rows={5}
+                className="resize-y"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Objetivo comum</Label>
+              <Textarea
+                value={fields.objetivoComum}
+                onChange={(e) => setFields((f) => ({ ...f, objetivoComum: e.target.value }))}
+                rows={5}
+                className="resize-y"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Relação entre as atividades de inovação</Label>
+              <Textarea
+                value={fields.relacaoAtividades}
+                onChange={(e) => setFields((f) => ({ ...f, relacaoAtividades: e.target.value }))}
+                rows={5}
+                className="resize-y"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Justificativa para o agrupamento</Label>
+              <Textarea
+                value={fields.justificativa}
+                onChange={(e) => setFields((f) => ({ ...f, justificativa: e.target.value }))}
+                rows={5}
+                className="resize-y"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 border-t border-border pt-4 text-sm sm:grid-cols-3">
+              <div>
+                <div className="text-xs text-muted-foreground">Quantidade de iniciativas</div>
+                <div className="font-semibold text-foreground">{iniciativaIds.length}</div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground">Valor financeiro total</div>
+                <div className="font-semibold text-foreground">{brl(valorTotal)}</div>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <div className="text-xs text-muted-foreground">Diretorias envolvidas</div>
+                <div className="font-semibold text-foreground">
+                  {diretorias.length > 0 ? diretorias.join(", ") : "—"}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Painel lateral — iniciativas do agrupamento */}
+          <aside className="space-y-3 rounded-lg border border-border bg-surface p-6 lg:col-span-2">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-foreground">Iniciativas do agrupamento</h2>
               <Button
@@ -388,55 +393,6 @@ export function JuridicoAgrupamentoForm({
               </ul>
             )}
           </aside>
-
-          <section className="rounded-lg border-2 border-primary/20 bg-surface p-5 lg:col-span-7">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-foreground">Detalhamento</h2>
-              <Button variant="outline" size="sm" className="gap-2" onClick={handleGerarIa}>
-                <Sparkles className="size-3.5" /> Gerar sugestão da IA
-              </Button>
-            </div>
-
-            <div className="space-y-5">
-              <EditableField
-                label="Resumo consolidado"
-                value={fields.resumo}
-                editing={editingField === "resumo"}
-                onToggle={() => setEditingField((f) => (f === "resumo" ? null : "resumo"))}
-                onChange={(v) => {
-                  setResumoEditado(true);
-                  setFields((f) => ({ ...f, resumo: v }));
-                }}
-              />
-              <EditableField
-                label="Objetivo comum"
-                value={fields.objetivoComum}
-                editing={editingField === "objetivoComum"}
-                onToggle={() =>
-                  setEditingField((f) => (f === "objetivoComum" ? null : "objetivoComum"))
-                }
-                onChange={(v) => setFields((f) => ({ ...f, objetivoComum: v }))}
-              />
-              <EditableField
-                label="Relação entre as atividades de inovação"
-                value={fields.relacaoAtividades}
-                editing={editingField === "relacaoAtividades"}
-                onToggle={() =>
-                  setEditingField((f) => (f === "relacaoAtividades" ? null : "relacaoAtividades"))
-                }
-                onChange={(v) => setFields((f) => ({ ...f, relacaoAtividades: v }))}
-              />
-              <EditableField
-                label="Justificativa para o agrupamento"
-                value={fields.justificativa}
-                editing={editingField === "justificativa"}
-                onToggle={() =>
-                  setEditingField((f) => (f === "justificativa" ? null : "justificativa"))
-                }
-                onChange={(v) => setFields((f) => ({ ...f, justificativa: v }))}
-              />
-            </div>
-          </section>
         </div>
 
         {/* Ações do agrupamento */}
