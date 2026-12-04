@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Eye, RotateCcw, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { getFilial } from "@/components/projects-list";
@@ -86,54 +86,40 @@ export function IniciativaResumoCard({ project }: { project: Project }) {
   );
 }
 
-// Identificação compacta de uma iniciativa — usada em listas de referência
-// (painel de iniciativas do agrupamento, origem do projeto): nome como
-// informação principal, área e filial abaixo (sem o nome do responsável), e
-// acesso à ficha completa pelo ícone de olhinho (ver escopo do Jurídico,
-// itens 2 e 4 — a visualização completa agora é uma página própria, não um
-// painel lateral).
+// Identificação compacta de uma iniciativa — usada no painel de iniciativas
+// do agrupamento: nome como informação principal, área e filial abaixo (sem
+// o nome do responsável). O card inteiro, inclusive o título, é um link para
+// a ficha completa da iniciativa.
 export function IniciativaCompactCard({
   project,
   onRemove,
-  onDevolver,
 }: {
   project: Project;
   onRemove?: () => void;
-  onDevolver?: () => void;
 }) {
   return (
-    <div className="rounded-md border border-border p-3 text-sm">
+    <Link
+      to="/juridico/iniciativas/$id"
+      params={{ id: project.id }}
+      className="block rounded-md border border-border p-3 text-sm transition-colors hover:border-primary/40 hover:bg-surface-muted/40"
+    >
       <div className="flex items-start justify-between gap-2">
         <span className="font-medium text-foreground">{project.name}</span>
-        <div className="flex shrink-0 gap-1">
-          <Button size="icon" variant="ghost" className="size-7" aria-label="Ver detalhes" asChild>
-            <Link to="/juridico/iniciativas/$id" params={{ id: project.id }}>
-              <Eye className="size-3.5" />
-            </Link>
+        {onRemove && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-7 shrink-0 text-muted-foreground hover:text-destructive"
+            aria-label="Remover"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onRemove();
+            }}
+          >
+            <Trash2 className="size-3.5" />
           </Button>
-          {onDevolver && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-7 text-muted-foreground hover:text-foreground"
-              aria-label="Devolver para ajustes"
-              onClick={onDevolver}
-            >
-              <RotateCcw className="size-3.5" />
-            </Button>
-          )}
-          {onRemove && (
-            <Button
-              size="icon"
-              variant="ghost"
-              className="size-7 text-muted-foreground hover:text-destructive"
-              aria-label="Remover"
-              onClick={onRemove}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          )}
-        </div>
+        )}
       </div>
       <div className="mt-1 text-xs text-muted-foreground">
         {project.area} · {getFilial(project)}
@@ -141,6 +127,6 @@ export function IniciativaCompactCard({
       <div className="mt-1 text-xs font-medium text-foreground">
         {brl(iniciativaValor(project))}
       </div>
-    </div>
+    </Link>
   );
 }

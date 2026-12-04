@@ -16,10 +16,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -48,7 +53,7 @@ import {
 } from "@/lib/juridico";
 import { IniciativaCompactCard } from "@/components/juridico/iniciativa-resumo-card";
 import { JuridicoHistoryDrawer } from "@/components/juridico/juridico-history-drawer";
-import { ROLE_USERS, type Agrupamento, type Project } from "@/lib/types";
+import type { Agrupamento, Project } from "@/lib/types";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -174,7 +179,6 @@ export function JuridicoAgrupamentoForm({
   const transformarAgrupamentoEmPreProjeto = useProjectsStore(
     (s) => s.transformarAgrupamentoEmPreProjeto,
   );
-  const updateProject = useProjectsStore((s) => s.updateProject);
 
   const agrupamentoExistente = agrupamentoId
     ? agrupamentos.find((a) => a.id === agrupamentoId)
@@ -191,8 +195,6 @@ export function JuridicoAgrupamentoForm({
   const [editingField, setEditingField] = useState<keyof ConsolidacaoFields | null>(null);
   const [confirmIaOpen, setConfirmIaOpen] = useState(false);
   const [pendingIaFields, setPendingIaFields] = useState<ConsolidacaoFields | null>(null);
-  const [devolverTarget, setDevolverTarget] = useState<Project | null>(null);
-  const [motivoDevolucao, setMotivoDevolucao] = useState("");
 
   const isEdicao = !!agrupamentoExistente;
 
@@ -293,34 +295,6 @@ export function JuridicoAgrupamentoForm({
     navigate({ to: "/juridico/pre-projetos/$id", params: { id: preProjetoId } });
   };
 
-  const handleDevolver = () => {
-    if (!devolverTarget) return;
-    if (!motivoDevolucao.trim()) {
-      toast.error("Descreva o motivo da devolução.");
-      return;
-    }
-    updateProject(devolverTarget.id, {
-      status: "revisao",
-      controladoriaStatus: "devolvida_revisor",
-      controladoriaHistory: [
-        ...(devolverTarget.controladoriaHistory ?? []),
-        {
-          id: crypto.randomUUID(),
-          date: new Date().toISOString(),
-          actor: ROLE_USERS.juridico.name,
-          description: `devolveu a iniciativa ao Revisor solicitando ajustes: ${motivoDevolucao.trim()}`,
-        },
-      ],
-    });
-    if (isEdicao && agrupamentoExistente) {
-      removeIniciativaFromAgrupamento(agrupamentoExistente.id, devolverTarget.id);
-    }
-    setIniciativaIds((ids) => ids.filter((x) => x !== devolverTarget.id));
-    setDevolverTarget(null);
-    setMotivoDevolucao("");
-    toast.success("Iniciativa devolvida ao Revisor.");
-  };
-
   return (
     <>
       <main className="mx-auto max-w-[1440px] px-6 py-8">
@@ -332,75 +306,72 @@ export function JuridicoAgrupamentoForm({
         </Link>
 
         <div className="mb-6 rounded-xl border border-border bg-surface p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                Agrupamento
-              </span>
-              {initial.aiSuggested && (
-                <span className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
-                  <Sparkles className="size-3.5" /> Originado de uma sugestão da IA
-                </span>
-              )}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {editingNome ? (
-                  <Input
-                    value={fields.name}
-                    onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
-                    placeholder="Ex.: Automação e Robótica Industrial"
-                    className="h-auto max-w-md text-2xl font-semibold tracking-tight sm:text-3xl"
-                    autoFocus
-                    onBlur={() => setEditingNome(false)}
-                  />
-                ) : (
-                  <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-                    {fields.name || "Novo agrupamento"}
-                  </h1>
-                )}
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-7 text-muted-foreground hover:text-foreground"
-                  onClick={() => setEditingNome((v) => !v)}
-                >
-                  {editingNome ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
-                </Button>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-                <span>
-                  Iniciativas:{" "}
-                  <span className="font-medium text-foreground">{iniciativaIds.length}</span>
-                </span>
-                <span>
-                  Valor financeiro total:{" "}
-                  <span className="font-medium text-foreground">{brl(valorTotal)}</span>
-                </span>
-                <span>
-                  Diretorias envolvidas:{" "}
-                  <span className="font-medium text-foreground">
-                    {diretorias.length > 0 ? diretorias.join(", ") : "—"}
-                  </span>
-                </span>
-              </div>
+          {isEdicao && agrupamentoExistente && (
+            <div className="mb-3 flex justify-end">
+              <JuridicoHistoryDrawer
+                events={agrupamentoExistente.history}
+                title="Histórico do agrupamento"
+                description="Trilha de auditoria simples: quem realizou ações no agrupamento e quando."
+                triggerLabel="Ver histórico do agrupamento"
+              />
             </div>
-            {isEdicao && agrupamentoExistente && (
-              <div className="shrink-0 pt-1">
-                <JuridicoHistoryDrawer
-                  events={agrupamentoExistente.history}
-                  title="Histórico do agrupamento"
-                  description="Trilha de auditoria simples: quem realizou ações no agrupamento e quando."
-                  triggerLabel="Ver histórico do agrupamento"
+          )}
+          {initial.aiSuggested && (
+            <span className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-primary">
+              <Sparkles className="size-3.5" /> Originado de uma sugestão da IA
+            </span>
+          )}
+          <div className="flex items-center gap-2">
+            <div className="w-[90%] min-w-0">
+              {editingNome ? (
+                <Input
+                  value={fields.name}
+                  onChange={(e) => setFields((f) => ({ ...f, name: e.target.value }))}
+                  placeholder="Ex.: Automação e Robótica Industrial"
+                  className="h-auto w-full text-2xl font-semibold tracking-tight sm:text-3xl"
+                  autoFocus
+                  onBlur={() => setEditingNome(false)}
                 />
-              </div>
-            )}
+              ) : (
+                <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">
+                  {fields.name || "Novo agrupamento"}
+                </h1>
+              )}
+            </div>
+            <div className="flex w-[10%] shrink-0 justify-end">
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="size-7 text-muted-foreground hover:text-foreground"
+                onClick={() => setEditingNome((v) => !v)}
+              >
+                {editingNome ? <Check className="size-3.5" /> : <Pencil className="size-3.5" />}
+              </Button>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+            <span>
+              Iniciativas:{" "}
+              <span className="font-medium text-foreground">{iniciativaIds.length}</span>
+            </span>
+            <span>
+              Valor financeiro total:{" "}
+              <span className="font-medium text-foreground">{brl(valorTotal)}</span>
+            </span>
+            <span>
+              Diretorias envolvidas:{" "}
+              <span className="font-medium text-foreground">
+                {diretorias.length > 0 ? diretorias.join(", ") : "—"}
+              </span>
+            </span>
           </div>
         </div>
 
         {/* 1. Iniciativas agrupadas (1/3) + 2. Informações básicas do
             agrupamento (2/3), mesma proporção e estilo usados em Pré-projeto
             (ver juridico-pre-projeto-apresentacao.tsx). */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-10">
+        <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-10">
           {/* Painel lateral — iniciativas agrupadas */}
           <aside className="space-y-3 rounded-lg border border-border bg-surface p-5 lg:col-span-3">
             <div className="flex items-center justify-between gap-2">
@@ -425,7 +396,6 @@ export function JuridicoAgrupamentoForm({
                     <IniciativaCompactCard
                       project={p}
                       onRemove={() => setIniciativaIds((ids) => ids.filter((x) => x !== p.id))}
-                      onDevolver={() => setDevolverTarget(p)}
                     />
                   </li>
                 ))}
@@ -434,7 +404,7 @@ export function JuridicoAgrupamentoForm({
           </aside>
 
           {/* Área principal — informações básicas do agrupamento */}
-          <section className="space-y-5 rounded-lg border-2 border-primary/20 bg-surface p-5 lg:col-span-7">
+          <section className="space-y-5 rounded-lg border border-border bg-surface p-5 lg:col-span-7">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-semibold text-foreground">
                 Informações básicas do agrupamento
@@ -491,78 +461,99 @@ export function JuridicoAgrupamentoForm({
         {/* Resumo financeiro — mesmo modelo e posição usados em Pré-projeto
             (ver juridico-pre-projeto-apresentacao.tsx), com a evolução por
             trimestre mostrando todos os períodos, não só 1º/2º. */}
-        <section className="mb-6 rounded-lg border border-border bg-surface p-5">
+        <section className="mb-24 rounded-lg border border-border bg-surface p-5">
           <h2 className="mb-2 text-sm font-semibold text-foreground">Resumo financeiro</h2>
-          <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-3xl font-semibold tabular-nums text-foreground">
+          <div className="mb-4">
+            <div className="text-3xl font-semibold tabular-nums text-foreground">
               {brl(financeiro.total)}
-            </span>
-            <span className="text-sm text-muted-foreground">
+            </div>
+            <div className="mt-1 text-sm text-muted-foreground">
               valor financeiro total consolidado de {iniciativaIds.length}{" "}
               {iniciativaIds.length === 1 ? "iniciativa" : "iniciativas"}
-            </span>
-          </div>
-
-          {financeiro.porTrimestre.length > 0 && (
-            <div className="mb-4">
-              <div className="mb-2 text-xs font-medium text-muted-foreground">
-                Evolução por trimestre
-              </div>
-              <div className="grid gap-2 sm:grid-cols-4">
-                {financeiro.porTrimestre.map((t) => (
-                  <div
-                    key={t.trimestre}
-                    className="rounded-md border border-border p-3 text-center"
-                  >
-                    <div className="text-xs text-muted-foreground">{t.trimestre}</div>
-                    <div className="mt-1 text-sm font-semibold tabular-nums text-foreground">
-                      {brl(t.valor)}
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
-          )}
+          </div>
 
           {financeiro.porIniciativa.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhuma iniciativa vinculada.</p>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Iniciativa</TableHead>
-                    <TableHead>Trimestre</TableHead>
-                    <TableHead className="text-right">Valor financeiro</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {financeiro.porIniciativa.map((r) => (
-                    <TableRow key={r.iniciativa.id}>
-                      <TableCell className="font-medium">{r.iniciativa.name}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{r.trimestre}</TableCell>
-                      <TableCell className="text-right tabular-nums">{brl(r.valor)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <Accordion type="multiple" className="w-full">
+              <AccordionItem value="por-iniciativa">
+                <AccordionTrigger className="text-sm font-medium">
+                  Valores por iniciativa
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="overflow-hidden rounded-lg border border-border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Iniciativa</TableHead>
+                          <TableHead>Trimestre</TableHead>
+                          <TableHead className="text-right">Valor financeiro</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {financeiro.porIniciativa.map((r) => (
+                          <TableRow key={`${r.iniciativa.id}-${r.trimestre}`}>
+                            <TableCell className="font-medium">{r.iniciativa.name}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {r.trimestre}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {brl(r.valor)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="por-trimestre">
+                <AccordionTrigger className="text-sm font-medium">
+                  Valores por trimestre
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="overflow-hidden rounded-lg border border-border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Trimestre</TableHead>
+                          <TableHead className="text-right">Valor financeiro</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {financeiro.porTrimestre.map((t) => (
+                          <TableRow key={t.trimestre}>
+                            <TableCell className="font-medium">{t.trimestre}</TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {brl(t.valor)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           )}
         </section>
-
-        {/* Ações do agrupamento */}
-        <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
-          <Button variant="ghost" onClick={() => navigate({ to: "/juridico/agrupamentos" })}>
-            Cancelar alterações
-          </Button>
-          <Button variant="outline" onClick={handleSalvar}>
-            Salvar agrupamento
-          </Button>
-          <Button onClick={handleTransformar} disabled={iniciativaIds.length === 0}>
-            Transformar em pré-projeto
-          </Button>
-        </div>
       </main>
+
+      {/* Barra de ações do agrupamento — modelo igual ao de Iniciativas: fixa,
+          sempre visível, rolante com a página, fundo branco. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-6 py-3">
+          <div className="ml-auto flex items-center gap-3">
+            <Button variant="outline" onClick={handleSalvar}>
+              Salvar agrupamento
+            </Button>
+            <Button onClick={handleTransformar} disabled={iniciativaIds.length === 0}>
+              Transformar em pré-projeto
+            </Button>
+          </div>
+        </div>
+      </div>
 
       {/* Adicionar iniciativas */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
@@ -630,38 +621,6 @@ export function JuridicoAgrupamentoForm({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <Dialog
-        open={devolverTarget !== null}
-        onOpenChange={(open) => !open && setDevolverTarget(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Devolver iniciativa para ajustes</DialogTitle>
-            <DialogDescription>
-              {devolverTarget?.name} retorna ao Revisor para ajustes e sai deste agrupamento,
-              mantendo o contexto das demais iniciativas aqui.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label>Motivo da devolução</Label>
-            <Textarea
-              value={motivoDevolucao}
-              onChange={(e) => setMotivoDevolucao(e.target.value)}
-              rows={4}
-              placeholder="Descreva o que precisa ser ajustado."
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDevolverTarget(null)}>
-              Cancelar
-            </Button>
-            <Button variant="destructive" onClick={handleDevolver}>
-              Devolver ao Revisor
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
