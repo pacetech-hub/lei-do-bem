@@ -347,27 +347,36 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
         <section className="mb-6 rounded-lg border border-border bg-surface p-5">
           <h2 className="mb-3 text-sm font-semibold text-foreground">Conteúdo do projeto</h2>
           <div className="space-y-5">
-            {projeto.sections.map((sec) => (
-              <div key={sec.key} className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <Label>{sec.label}</Label>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                    onClick={() => handleMelhorarComIa(sec.key)}
-                  >
-                    <Sparkles className="size-3.5" /> Melhorar com IA
-                  </Button>
+            {projeto.sections.map((sec) =>
+              projeto.status === "aprovado" ? (
+                <div key={sec.key} className="space-y-1.5">
+                  <Label className="text-sm font-semibold text-foreground">{sec.label}</Label>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                    {sectionValues[sec.key]?.trim() || "Não preenchido."}
+                  </p>
                 </div>
-                <Textarea
-                  value={sectionValues[sec.key] ?? ""}
-                  onChange={(e) => setSectionValues((v) => ({ ...v, [sec.key]: e.target.value }))}
-                  rows={4}
-                  onBlur={(e) => handleSalvarSection(sec.key, e.target.value)}
-                />
-              </div>
-            ))}
+              ) : (
+                <div key={sec.key} className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>{sec.label}</Label>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={() => handleMelhorarComIa(sec.key)}
+                    >
+                      <Sparkles className="size-3.5" /> Melhorar com IA
+                    </Button>
+                  </div>
+                  <Textarea
+                    value={sectionValues[sec.key] ?? ""}
+                    onChange={(e) => setSectionValues((v) => ({ ...v, [sec.key]: e.target.value }))}
+                    rows={4}
+                    onBlur={(e) => handleSalvarSection(sec.key, e.target.value)}
+                  />
+                </div>
+              ),
+            )}
           </div>
         </section>
 
