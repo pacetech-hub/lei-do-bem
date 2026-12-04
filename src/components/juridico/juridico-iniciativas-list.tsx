@@ -197,12 +197,6 @@ export function JuridicoIniciativasList() {
               </TableBody>
             </Table>
           </div>
-          {pendentesAnalise.length > pendentesAnaliseShown.length && (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Mostrando {pendentesAnaliseShown.length} de {pendentesAnalise.length} iniciativas. Use
-              a tabela abaixo para ver as demais.
-            </p>
-          )}
         </div>
       )}
 

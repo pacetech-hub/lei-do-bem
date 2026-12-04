@@ -2,7 +2,16 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertTriangle, CheckCircle2, Clock, FileStack, RotateCcw, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  FileStack,
+  Pencil,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -339,6 +348,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
     total: number,
     compact?: boolean,
     labelPrimeiraColuna: string = "Despesa",
+    totalDestaque?: boolean,
   ) => (
     <div className="overflow-hidden rounded-lg border border-border">
       <Table>
@@ -372,8 +382,10 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
             </TableRow>
           ))}
         </TableBody>
-        <TableFooter>
-          <TableRow>
+        <TableFooter className={totalDestaque ? "bg-destructive/10" : undefined}>
+          <TableRow
+            className={totalDestaque ? "bg-destructive/10 hover:bg-destructive/10" : undefined}
+          >
             <TableCell colSpan={2} className="text-right">
               Total
             </TableCell>
@@ -504,7 +516,13 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
             </div>
           </section>
 
-          <section className="rounded-lg border-2 border-primary/20 bg-surface p-5 lg:col-span-7">
+          <section
+            className={
+              testeLayout
+                ? "rounded-lg border border-border bg-surface p-5 lg:col-span-7"
+                : "rounded-lg border-2 border-primary/20 bg-surface p-5 lg:col-span-7"
+            }
+          >
             {testeLayout ? (
               <>
                 <h2 className="mb-4 text-base font-semibold text-foreground">
@@ -684,7 +702,12 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
               ano; concentra o texto que antes ficava junto dos dados
               financeiros. */
           <section className="mb-8 rounded-lg border border-border bg-surface p-5">
-            <h2 className="mb-4 text-base font-semibold text-foreground">Evolução por trimestre</h2>
+            <div className="mb-4 flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground">Evolução por trimestre</h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                <Sparkles className="size-3" /> Sugestão de IA
+              </span>
+            </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {trimestreSlotsAtuais.map((slot) => (
                 <div
@@ -705,16 +728,27 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
                     >
                       {slot.trimestre}º trimestre/{slot.ano}
                     </span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-2 text-xs"
-                      onClick={() =>
-                        handleAbrirTrimestre(slot.ano, slot.trimestre, slot.registro?.resumo)
-                      }
-                    >
-                      {slot.registro ? "Atualizar" : "Registrar"}
-                    </Button>
+                    {slot.registro ? (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-7 text-muted-foreground hover:text-foreground"
+                        onClick={() =>
+                          handleAbrirTrimestre(slot.ano, slot.trimestre, slot.registro?.resumo)
+                        }
+                      >
+                        <Pencil className="size-3.5" />
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => handleAbrirTrimestre(slot.ano, slot.trimestre)}
+                      >
+                        Registrar
+                      </Button>
+                    )}
                   </div>
                   {slot.registro ? (
                     <>
@@ -749,7 +783,7 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
                   .reduce((s, d) => s + d.value, 0);
 
                 return (
-                  <div key={slot.trimestre} className="rounded-md border border-border p-3 text-sm">
+                  <div key={slot.trimestre} className="text-sm">
                     <div className="mb-2 font-medium text-foreground">
                       {slot.trimestre}º trimestre/{slot.ano}
                     </div>
@@ -758,14 +792,20 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
                         Nenhum recurso neste trimestre.
                       </p>
                     ) : (
-                      renderDespesasTable(despesasDoTrimestre, subtotalTrimestre, true, "Recurso")
+                      renderDespesasTable(
+                        despesasDoTrimestre,
+                        subtotalTrimestre,
+                        true,
+                        "Recurso",
+                        true,
+                      )
                     )}
                   </div>
                 );
               })}
             </div>
 
-            <div className="mt-4 flex items-center justify-between rounded-md border border-border bg-surface-muted/40 p-3">
+            <div className="mt-4 flex items-center justify-between rounded-md bg-destructive/10 p-3">
               <span className="text-sm font-medium text-foreground">Total considerado</span>
               <span className="text-sm font-semibold tabular-nums text-foreground">
                 {brl(valorConsiderado(project))}
@@ -949,11 +989,13 @@ export function JuridicoIniciativaFicha({ project }: { project: Project }) {
             <DialogTitle>
               {trimestreNumero}º trimestre/{trimestreAno}
             </DialogTitle>
-            <DialogDescription>
-              O ano e o trimestre são fixos pela posição — se a iniciativa começou depois do início
-              do ano, os trimestres anteriores ficam vazios. Se já existir um registro, ele será
-              atualizado e a versão anterior continua disponível no histórico.
-            </DialogDescription>
+            {!testeLayout && (
+              <DialogDescription>
+                O ano e o trimestre são fixos pela posição — se a iniciativa começou depois do
+                início do ano, os trimestres anteriores ficam vazios. Se já existir um registro, ele
+                será atualizado e a versão anterior continua disponível no histórico.
+              </DialogDescription>
+            )}
           </DialogHeader>
           <div className="space-y-2">
             <Label>Evolução da iniciativa neste trimestre</Label>
