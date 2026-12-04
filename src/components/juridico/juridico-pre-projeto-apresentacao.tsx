@@ -32,6 +32,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { useProjectsStore } from "@/lib/store";
 import {
   diretoriasDoAgrupamento,
@@ -96,15 +102,6 @@ export function JuridicoPreProjetoApresentacao({ preProjeto }: { preProjeto: Pre
   const financeiro = useMemo(
     () => resumoFinanceiroTrimestral(iniciativaIds, projects),
     [iniciativaIds, projects],
-  );
-  // Os quadros do topo mostram só 1º e 2º trimestre — 3º e 4º ficam de fora
-  // do resumo financeiro do pré-projeto.
-  const trimestresPrincipais = useMemo(
-    () =>
-      financeiro.porTrimestre.filter(
-        (t) => !t.trimestre.startsWith("3º") && !t.trimestre.startsWith("4º"),
-      ),
-    [financeiro],
   );
   const evidencias = useMemo(
     () =>
@@ -188,44 +185,56 @@ export function JuridicoPreProjetoApresentacao({ preProjeto }: { preProjeto: Pre
 
         {/* Cabeçalho — hierarquia clara: identificação > nome > metadados > avisos */}
         <div className="mb-6 rounded-xl border border-border bg-surface p-6">
-          <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-            Pré-projeto
-          </span>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            {preProjeto.name}
-          </h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            <span>
-              Ano de referência:{" "}
-              <span className="font-medium text-foreground">{preProjeto.ano}</span>
-            </span>
-            <span>
-              Diretorias envolvidas:{" "}
-              <span className="font-medium text-foreground">{diretorias.join(", ") || "—"}</span>
-            </span>
-            {agrupamento && (
-              <Link
-                to="/juridico/agrupamentos/$id"
-                params={{ id: agrupamento.id }}
-                className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
-              >
-                <FileStack className="size-3.5" /> Agrupamento de origem: {agrupamento.name}
-              </Link>
-            )}
-          </div>
-          {projetoVinculado && (
-            <div className="mt-4 rounded-md bg-primary/5 p-3 text-sm text-primary">
-              Este pré-projeto já foi aprovado pelo comitê e deu origem ao projeto{" "}
-              <Link
-                to="/juridico/projetos/$id"
-                params={{ id: projetoVinculado.id }}
-                className="font-medium underline underline-offset-2"
-              >
-                {projetoVinculado.identificacao}
-              </Link>
-              .
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <PreProjetoStatusBadge status={preProjeto.status} />
+              <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+                {preProjeto.name}
+              </h1>
+              <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+                <span>
+                  Ano de referência:{" "}
+                  <span className="font-medium text-foreground">{preProjeto.ano}</span>
+                </span>
+                <span>
+                  Diretorias envolvidas:{" "}
+                  <span className="font-medium text-foreground">
+                    {diretorias.join(", ") || "—"}
+                  </span>
+                </span>
+                {agrupamento && (
+                  <Link
+                    to="/juridico/agrupamentos/$id"
+                    params={{ id: agrupamento.id }}
+                    className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground"
+                  >
+                    <FileStack className="size-3.5" /> Agrupamento de origem: {agrupamento.name}
+                  </Link>
+                )}
+              </div>
+              {projetoVinculado && (
+                <div className="mt-4 rounded-md bg-primary/5 p-3 text-sm text-primary">
+                  Este pré-projeto já foi aprovado pelo comitê e deu origem ao projeto{" "}
+                  <Link
+                    to="/juridico/projetos/$id"
+                    params={{ id: projetoVinculado.id }}
+                    className="font-medium underline underline-offset-2"
+                  >
+                    {projetoVinculado.identificacao}
+                  </Link>
+                  .
+                </div>
+              )}
             </div>
-          )}
+            <div className="shrink-0 pt-1">
+              <JuridicoHistoryDrawer
+                events={preProjeto.history}
+                title="Histórico do pré-projeto"
+                description="Trilha de auditoria simples: quem realizou ações no pré-projeto e quando."
+                triggerLabel="Ver histórico do pré-projeto"
+              />
+            </div>
+          </div>
         </div>
 
         {/* Resumo executivo — 1/3 informações básicas, 2/3 detalhamento, nos
@@ -369,7 +378,11 @@ export function JuridicoPreProjetoApresentacao({ preProjeto }: { preProjeto: Pre
             </div>
 
             <div className="mt-5 flex justify-end border-t border-border pt-5">
-              <Button className="gap-2" onClick={handleSalvarConteudo}>
+              <Button
+                variant="outline"
+                className="gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+                onClick={handleSalvarConteudo}
+              >
                 <Save className="size-4" /> Salvar alterações
               </Button>
             </div>
@@ -380,85 +393,86 @@ export function JuridicoPreProjetoApresentacao({ preProjeto }: { preProjeto: Pre
             iniciativas que compõem o pré-projeto */}
         <section className="mb-6 rounded-lg border border-border bg-surface p-5">
           <h2 className="mb-2 text-sm font-semibold text-foreground">Resumo financeiro</h2>
-          <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-3xl font-semibold tabular-nums text-foreground">
+          <div className="mb-4">
+            <div className="text-3xl font-semibold tabular-nums text-foreground">
               {brl(valorTotal)}
-            </span>
-            <span className="text-sm text-muted-foreground">
+            </div>
+            <div className="mt-1 text-sm text-muted-foreground">
               valor financeiro total consolidado de {iniciativaIds.length}{" "}
               {iniciativaIds.length === 1 ? "iniciativa" : "iniciativas"}
-            </span>
-          </div>
-
-          {trimestresPrincipais.length > 0 && (
-            <div className="mb-4 grid gap-2 sm:grid-cols-4">
-              {trimestresPrincipais.map((t) => (
-                <div key={t.trimestre} className="rounded-md border border-border p-3 text-center">
-                  <div className="text-xs text-muted-foreground">{t.trimestre}</div>
-                  <div className="mt-1 text-sm font-semibold tabular-nums text-foreground">
-                    {brl(t.valor)}
-                  </div>
-                </div>
-              ))}
             </div>
-          )}
+          </div>
 
           {financeiro.porIniciativa.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhuma iniciativa vinculada.</p>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Iniciativa</TableHead>
-                    <TableHead>Trimestre</TableHead>
-                    <TableHead className="text-right">Valor financeiro</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {financeiro.porIniciativa.map((r) => (
-                    <TableRow key={r.iniciativa.id}>
-                      <TableCell className="font-medium">{r.iniciativa.name}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{r.trimestre}</TableCell>
-                      <TableCell className="text-right tabular-nums">{brl(r.valor)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <Accordion type="multiple" className="w-full">
+              <AccordionItem value="por-iniciativa">
+                <AccordionTrigger className="text-sm font-medium">
+                  Valores por iniciativa
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="overflow-hidden rounded-lg border border-border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Iniciativa</TableHead>
+                          <TableHead>Trimestre</TableHead>
+                          <TableHead className="text-right">Valor financeiro</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {financeiro.porIniciativa.map((r) => (
+                          <TableRow key={`${r.iniciativa.id}-${r.trimestre}`}>
+                            <TableCell className="font-medium">{r.iniciativa.name}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {r.trimestre}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {brl(r.valor)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+              <AccordionItem value="por-trimestre">
+                <AccordionTrigger className="text-sm font-medium">
+                  Valores por trimestre
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="overflow-hidden rounded-lg border border-border">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Trimestre</TableHead>
+                          <TableHead className="text-right">Valor financeiro</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {financeiro.porTrimestre.map((t) => (
+                          <TableRow key={t.trimestre}>
+                            <TableCell className="font-medium">{t.trimestre}</TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {brl(t.valor)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           )}
         </section>
 
-        {/* Decisão do comitê — situação, data, decisão, justificativa e informações do comitê */}
-        <section className="mb-6 rounded-lg border border-border bg-surface p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <h2 className="text-sm font-semibold text-foreground">Decisão do comitê</h2>
-              <PreProjetoStatusBadge status={preProjeto.status} />
-            </div>
-          </div>
-
-          {preProjeto.status === "aguardando_comite" && (
-            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border bg-surface-muted p-3">
-              <p className="mr-auto text-sm text-muted-foreground">
-                Este pré-projeto aguarda a decisão do comitê.
-              </p>
-              <Button size="sm" className="gap-2" onClick={() => abrirDecisao("aprovar")}>
-                <Send className="size-4" /> Aprovar
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
-                onClick={() => abrirDecisao("recusar")}
-              >
-                Recusar
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => abrirDecisao("ajustes")}>
-                Outras decisões…
-              </Button>
-            </div>
-          )}
+        {/* Decisões registradas — histórico de decisões do comitê; a ação de
+            registrar uma nova decisão fica na barra inferior fixa. */}
+        <section className="mb-24 rounded-lg border border-border bg-surface p-5">
+          <h2 className="mb-3 text-sm font-semibold text-foreground">Decisões registradas</h2>
 
           {decisoes.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhuma decisão registrada ainda.</p>
@@ -491,18 +505,34 @@ export function JuridicoPreProjetoApresentacao({ preProjeto }: { preProjeto: Pre
             </ul>
           )}
         </section>
-
-        {/* Histórico */}
-        <section>
-          <h2 className="mb-3 text-sm font-semibold text-foreground">Histórico</h2>
-          <JuridicoHistoryDrawer
-            events={preProjeto.history}
-            title="Histórico do pré-projeto"
-            description="Trilha de auditoria simples: quem realizou ações no pré-projeto e quando."
-            triggerLabel="Ver histórico do pré-projeto"
-          />
-        </section>
       </main>
+
+      {/* Barra de decisão do comitê — modelo igual ao de Iniciativas: fixa,
+          sempre visível, rolante com a página, fundo branco. Só aparece
+          enquanto o pré-projeto aguarda a decisão. */}
+      {preProjeto.status === "aguardando_comite" && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[1440px] items-center gap-3 px-6 py-3">
+            <p className="mr-auto text-sm text-muted-foreground">
+              Este pré-projeto aguarda a decisão do comitê.
+            </p>
+            <Button size="sm" variant="ghost" onClick={() => abrirDecisao("ajustes")}>
+              Outras decisões…
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-2 border-destructive/30 text-destructive hover:bg-destructive/10"
+              onClick={() => abrirDecisao("recusar")}
+            >
+              Recusar
+            </Button>
+            <Button size="sm" className="gap-2" onClick={() => abrirDecisao("aprovar")}>
+              <Send className="size-4" /> Aprovar
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Dialog open={decisaoOpen} onOpenChange={setDecisaoOpen}>
         <DialogContent>
