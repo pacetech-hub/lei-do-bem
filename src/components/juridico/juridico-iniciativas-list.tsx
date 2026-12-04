@@ -168,7 +168,9 @@ export function JuridicoIniciativasList() {
                       navigate({ to: "/juridico/iniciativas/$id", params: { id: p.id } })
                     }
                   >
-                    <TableCell className="py-3 font-medium text-foreground">{p.name}</TableCell>
+                    <TableCell className="w-[20%] py-3 font-medium text-foreground">
+                      {p.name}
+                    </TableCell>
                     <TableCell className="whitespace-nowrap py-3">
                       {statusDashboard.get(p.id) && (
                         <IniciativaStatusBadge
