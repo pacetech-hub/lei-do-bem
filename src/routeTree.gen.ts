@@ -42,6 +42,7 @@ import { Route as JuridicoIniciativasIndexRouteImport } from './routes/juridico.
 import { Route as JuridicoIniciativasIdRouteImport } from './routes/juridico.iniciativas.$id'
 import { Route as JuridicoPreProjetosIndexRouteImport } from './routes/juridico.pre-projetos.index'
 import { Route as JuridicoPreProjetosIdRouteImport } from './routes/juridico.pre-projetos.$id'
+import { Route as JuridicoPreProjetosNovoRouteImport } from './routes/juridico.pre-projetos.novo'
 import { Route as JuridicoProjetosIndexRouteImport } from './routes/juridico.projetos.index'
 import { Route as JuridicoProjetosIdRouteImport } from './routes/juridico.projetos.$id'
 import { Route as JuridicoProjetosDevolutivasRouteImport } from './routes/juridico.projetos.devolutivas'
@@ -227,6 +228,11 @@ const JuridicoPreProjetosIdRoute = JuridicoPreProjetosIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => JuridicoPreProjetosRoute,
 } as any)
+const JuridicoPreProjetosNovoRoute = JuridicoPreProjetosNovoRouteImport.update({
+  id: '/novo',
+  path: '/novo',
+  getParentRoute: () => JuridicoPreProjetosRoute,
+} as any)
 const JuridicoProjetosIndexRoute = JuridicoProjetosIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -315,6 +321,7 @@ export interface FileRoutesByFullPath {
   '/juridico/agrupamentos/novo': typeof JuridicoAgrupamentosNovoRoute
   '/juridico/iniciativas/$id': typeof JuridicoIniciativasIdRoute
   '/juridico/pre-projetos/$id': typeof JuridicoPreProjetosIdRouteWithChildren
+  '/juridico/pre-projetos/novo': typeof JuridicoPreProjetosNovoRoute
   '/juridico/projetos/$id': typeof JuridicoProjetosIdRoute
   '/juridico/projetos/devolutivas': typeof JuridicoProjetosDevolutivasRoute
   '/revisor/projetos/$id': typeof RevisorProjetosIdRoute
@@ -348,6 +355,7 @@ export interface FileRoutesByTo {
   '/juridico/agrupamentos/$id': typeof JuridicoAgrupamentosIdRoute
   '/juridico/agrupamentos/novo': typeof JuridicoAgrupamentosNovoRoute
   '/juridico/iniciativas/$id': typeof JuridicoIniciativasIdRoute
+  '/juridico/pre-projetos/novo': typeof JuridicoPreProjetosNovoRoute
   '/juridico/projetos/$id': typeof JuridicoProjetosIdRoute
   '/juridico/projetos/devolutivas': typeof JuridicoProjetosDevolutivasRoute
   '/revisor/projetos/$id': typeof RevisorProjetosIdRoute
@@ -393,6 +401,7 @@ export interface FileRoutesById {
   '/juridico/agrupamentos/novo': typeof JuridicoAgrupamentosNovoRoute
   '/juridico/iniciativas/$id': typeof JuridicoIniciativasIdRoute
   '/juridico/pre-projetos/$id': typeof JuridicoPreProjetosIdRouteWithChildren
+  '/juridico/pre-projetos/novo': typeof JuridicoPreProjetosNovoRoute
   '/juridico/projetos/$id': typeof JuridicoProjetosIdRoute
   '/juridico/projetos/devolutivas': typeof JuridicoProjetosDevolutivasRoute
   '/revisor/projetos/$id': typeof RevisorProjetosIdRoute
@@ -440,6 +449,7 @@ export interface FileRouteTypes {
     | '/juridico/agrupamentos/novo'
     | '/juridico/iniciativas/$id'
     | '/juridico/pre-projetos/$id'
+    | '/juridico/pre-projetos/novo'
     | '/juridico/projetos/$id'
     | '/juridico/projetos/devolutivas'
     | '/revisor/projetos/$id'
@@ -473,6 +483,7 @@ export interface FileRouteTypes {
     | '/juridico/agrupamentos/$id'
     | '/juridico/agrupamentos/novo'
     | '/juridico/iniciativas/$id'
+    | '/juridico/pre-projetos/novo'
     | '/juridico/projetos/$id'
     | '/juridico/projetos/devolutivas'
     | '/revisor/projetos/$id'
@@ -517,6 +528,7 @@ export interface FileRouteTypes {
     | '/juridico/agrupamentos/novo'
     | '/juridico/iniciativas/$id'
     | '/juridico/pre-projetos/$id'
+    | '/juridico/pre-projetos/novo'
     | '/juridico/projetos/$id'
     | '/juridico/projetos/devolutivas'
     | '/revisor/projetos/$id'
@@ -778,6 +790,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JuridicoPreProjetosIdRouteImport
       parentRoute: typeof JuridicoPreProjetosRoute
     }
+    '/juridico/pre-projetos/novo': {
+      id: '/juridico/pre-projetos/novo'
+      path: '/novo'
+      fullPath: '/juridico/pre-projetos/novo'
+      preLoaderRoute: typeof JuridicoPreProjetosNovoRouteImport
+      parentRoute: typeof JuridicoPreProjetosRoute
+    }
     '/juridico/projetos/': {
       id: '/juridico/projetos/'
       path: '/'
@@ -996,11 +1015,13 @@ const JuridicoPreProjetosIdRouteWithChildren =
 
 interface JuridicoPreProjetosRouteChildren {
   JuridicoPreProjetosIdRoute: typeof JuridicoPreProjetosIdRouteWithChildren
+  JuridicoPreProjetosNovoRoute: typeof JuridicoPreProjetosNovoRoute
   JuridicoPreProjetosIndexRoute: typeof JuridicoPreProjetosIndexRoute
 }
 
 const JuridicoPreProjetosRouteChildren: JuridicoPreProjetosRouteChildren = {
   JuridicoPreProjetosIdRoute: JuridicoPreProjetosIdRouteWithChildren,
+  JuridicoPreProjetosNovoRoute: JuridicoPreProjetosNovoRoute,
   JuridicoPreProjetosIndexRoute: JuridicoPreProjetosIndexRoute,
 }
 

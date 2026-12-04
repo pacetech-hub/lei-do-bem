@@ -1608,7 +1608,8 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
       invoice: "NF-005488",
       grossValue: 12800,
       netValue: 12800,
-      materialDescription: "Compra de produtos — licenças e módulos de BI para o ambiente de testes.",
+      materialDescription:
+        "Compra de produtos — licenças e módulos de BI para o ambiente de testes.",
       usageDescription: "Ambiente de homologação do BI de compras.",
     },
   ];
@@ -2000,7 +2001,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
   const preProjetoC: PreProjeto = {
     id: nextId("prep"),
     agrupamentoId: agrupamentoC.id,
-    name: "Pré-projeto — Plataformas de Dados e Inteligência Artificial",
+    name: "Plataformas de Dados e Inteligência Artificial",
     ano: 2025,
     resumoExecutivo: agrupamentoC.resumo,
     problema:
@@ -2125,7 +2126,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
     const preProjeto: PreProjeto = {
       id: nextId("prep"),
       agrupamentoId: agrupamento.id,
-      name: `Pré-projeto — ${nomeBase}`,
+      name: nomeBase,
       ano,
       resumoExecutivo: agrupamento.resumo,
       problema: "Detalhado a partir da ficha original encaminhada pela Controladoria.",
@@ -2547,7 +2548,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
     const preProjetoLogistica: PreProjeto = {
       id: nextId("prep"),
       agrupamentoId: agrupamentoLogistica.id,
-      name: "Pré-projeto — Logística de Paletes entre Filiais",
+      name: "Logística de Paletes entre Filiais",
       ano: new Date().getFullYear(),
       resumoExecutivo:
         "Este pré-projeto consolida 3 iniciativas das Diretorias Engenharia de Produto, Automação e Processos Industriais, nascidas de forma independente mas relacionadas por um mesmo problema de fundo: o alto custo e a baixa rastreabilidade do ciclo logístico de paletes entre as filiais da empresa. A primeira iniciativa desenvolve uma embalagem retornável modular para reduzir o descarte de paletes descartáveis; a segunda instrumenta esses paletes com rastreamento RFID, dando visibilidade em tempo real da sua localização durante o transporte; e a terceira aplica algoritmos de roteirização para otimizar as rotas entre filiais, hoje definidas manualmente. Tratadas em conjunto, as três iniciativas deixam de ser melhorias pontuais e passam a compor um único avanço tecnológico: um ciclo logístico instrumentado, rastreável e otimizado algoritmicamente, o que justifica sua avaliação consolidada pelo comitê em vez do tratamento isolado de cada uma.",
@@ -2613,7 +2614,7 @@ export const INITIAL_JURIDICO_PROJETOS: JuridicoProjeto[] = [];
     const preProjetoAr: PreProjeto = {
       id: nextId("prep"),
       agrupamentoId: agrupamentoAr.id,
-      name: "Pré-projeto — Aplicativo de Realidade Aumentada para Treinamento de Operadores",
+      name: "Aplicativo de Realidade Aumentada para Treinamento de Operadores",
       ano: 2026,
       resumoExecutivo: agrupamentoAr.resumo,
       problema: "Detalhado a partir da ficha original encaminhada pela Controladoria.",

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -66,11 +67,16 @@ export function JuridicoPreProjetosList() {
 
   return (
     <main className="mx-auto max-w-[1440px] px-6 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Pré-projetos</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Agrupamentos consolidados para apresentação e avaliação do comitê.
-        </p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Pré-projetos</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Agrupamentos consolidados para apresentação e avaliação do comitê.
+          </p>
+        </div>
+        <Button className="gap-2" onClick={() => navigate({ to: "/juridico/pre-projetos/novo" })}>
+          <Plus className="size-4" /> Novo Pré-Projeto
+        </Button>
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -118,7 +124,7 @@ export function JuridicoPreProjetosList() {
               <TableHead className="w-[32%]">Pré-projeto</TableHead>
               <TableHead>Diretorias envolvidas</TableHead>
               <TableHead className="w-[120px]">Trimestre</TableHead>
-              <TableHead className="text-right">Valor financeiro total</TableHead>
+              <TableHead className="text-right">Valor</TableHead>
               <TableHead className="w-[180px]">Situação</TableHead>
               <TableHead className="w-10" />
             </TableRow>

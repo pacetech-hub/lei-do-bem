@@ -287,7 +287,7 @@ export function JuridicoAgrupamentoForm({
         : new Date().getFullYear();
     const conteudo = gerarPreProjetoConteudo(fields, iniciativaIds, projects);
     const preProjetoId = transformarAgrupamentoEmPreProjeto(id, {
-      name: `Pré-projeto — ${fields.name}`,
+      name: fields.name,
       ano,
       ...conteudo,
     });
