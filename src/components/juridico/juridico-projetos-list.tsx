@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, FileWarning } from "lucide-react";
+import { ChevronRight, FileWarning, Wallet } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -86,13 +86,22 @@ export function JuridicoProjetosList() {
             Projetos aprovados pelo comitê, em elaboração ou acompanhamento junto ao MCTI.
           </p>
         </div>
-        <Button
-          variant="outline"
-          className="gap-2"
-          onClick={() => navigate({ to: "/juridico/projetos/devolutivas" })}
-        >
-          <FileWarning className="size-4" /> Devolutivas do MCTI
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => navigate({ to: "/juridico/projetos/informacoes-financeiras" })}
+          >
+            <Wallet className="size-4" /> Ver informações financeiras
+          </Button>
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => navigate({ to: "/juridico/projetos/devolutivas" })}
+          >
+            <FileWarning className="size-4" /> Devolutivas do MCTI
+          </Button>
+        </div>
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -204,6 +213,13 @@ export function JuridicoProjetosList() {
       </div>
 
       <p className="mt-3 text-xs text-muted-foreground">
+        <Link
+          to="/juridico/projetos/informacoes-financeiras"
+          className="underline underline-offset-2"
+        >
+          Ver informações financeiras
+        </Link>{" "}
+        reúne os créditos da Lei do Bem divididos por projeto e por trimestre.{" "}
         <Link to="/juridico/projetos/devolutivas" className="underline underline-offset-2">
           Devolutivas do MCTI
         </Link>{" "}
