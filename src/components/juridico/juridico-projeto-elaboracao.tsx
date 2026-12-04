@@ -271,29 +271,81 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
           </div>
         )}
 
-        {/* Informações gerais */}
-        <section className="mb-6 grid grid-cols-1 gap-4 rounded-lg border border-border bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <div className="text-xs text-muted-foreground">Ano de referência</div>
-            <div className="font-medium text-foreground">{projeto.ano}</div>
-          </div>
-          <div>
-            <div className="text-xs text-muted-foreground">Diretorias envolvidas</div>
-            <div className="font-medium text-foreground">{diretorias.join(", ") || "—"}</div>
-          </div>
-          <div>
-            <div className="text-xs text-muted-foreground">Valor financeiro total</div>
-            <div className="font-medium text-foreground">{brl(valorTotal)}</div>
-          </div>
-          <div>
-            <div className="text-xs text-muted-foreground">Data de criação</div>
-            <div className="font-medium text-foreground">{fmtDate(projeto.createdAt)}</div>
-          </div>
-          <div className="sm:col-span-2 lg:col-span-4">
-            <div className="text-xs text-muted-foreground">Objetivos</div>
-            <p className="mt-1 text-sm text-foreground">{projeto.objetivos}</p>
-          </div>
-        </section>
+        {/* 1. Informações básicas do projeto (1/3) + 2. Conteúdo do projeto
+            (2/3), mesma proporção e estilo usados em Agrupamento e
+            Pré-projeto (ver juridico-agrupamento-form.tsx). */}
+        <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-10">
+          <aside className="rounded-lg border border-border bg-surface p-5 lg:col-span-3">
+            <h2 className="mb-4 text-sm font-semibold text-foreground">
+              Informações básicas do projeto
+            </h2>
+            <dl className="grid gap-4">
+              <div>
+                <dt className="text-xs text-muted-foreground">Ano de referência</dt>
+                <dd className="text-sm font-medium text-foreground">{projeto.ano}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Diretorias envolvidas</dt>
+                <dd className="text-sm font-medium text-foreground">
+                  {diretorias.join(", ") || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Valor financeiro total</dt>
+                <dd className="text-sm font-medium text-foreground">{brl(valorTotal)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Data de criação</dt>
+                <dd className="text-sm font-medium text-foreground">
+                  {fmtDate(projeto.createdAt)}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-5 space-y-2 border-t border-border pt-5">
+              <Label>Objetivos</Label>
+              <p className="text-sm leading-relaxed text-foreground">{projeto.objetivos}</p>
+            </div>
+          </aside>
+
+          <section className="rounded-lg border border-border bg-surface p-5 lg:col-span-7">
+            <h2 className="mb-3 text-sm font-semibold text-foreground">Conteúdo do projeto</h2>
+            <div className="space-y-5">
+              {projeto.sections.map((sec) =>
+                projeto.status === "aprovado" ? (
+                  <div key={sec.key} className="space-y-1.5">
+                    <Label className="text-sm font-semibold text-foreground">{sec.label}</Label>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                      {sectionValues[sec.key]?.trim() || "Não preenchido."}
+                    </p>
+                  </div>
+                ) : (
+                  <div key={sec.key} className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label>{sec.label}</Label>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                        onClick={() => handleMelhorarComIa(sec.key)}
+                      >
+                        <Sparkles className="size-3.5" /> Melhorar com IA
+                      </Button>
+                    </div>
+                    <Textarea
+                      value={sectionValues[sec.key] ?? ""}
+                      onChange={(e) =>
+                        setSectionValues((v) => ({ ...v, [sec.key]: e.target.value }))
+                      }
+                      rows={4}
+                      onBlur={(e) => handleSalvarSection(sec.key, e.target.value)}
+                    />
+                  </div>
+                ),
+              )}
+            </div>
+          </section>
+        </div>
 
         {/* Origem do projeto */}
         <section className="mb-6 rounded-lg border border-border bg-surface p-5">
@@ -340,44 +392,6 @@ export function JuridicoProjetoElaboracao({ projeto }: { projeto: JuridicoProjet
               </li>
             ))}
           </ul>
-        </section>
-
-        {/* Conteúdo do projeto — organizado pelas mesmas etapas usadas no
-            preenchimento pelos demais usuários (ver SECTIONS em types.ts) */}
-        <section className="mb-6 rounded-lg border border-border bg-surface p-5">
-          <h2 className="mb-3 text-sm font-semibold text-foreground">Conteúdo do projeto</h2>
-          <div className="space-y-5">
-            {projeto.sections.map((sec) =>
-              projeto.status === "aprovado" ? (
-                <div key={sec.key} className="space-y-1.5">
-                  <Label className="text-sm font-semibold text-foreground">{sec.label}</Label>
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
-                    {sectionValues[sec.key]?.trim() || "Não preenchido."}
-                  </p>
-                </div>
-              ) : (
-                <div key={sec.key} className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label>{sec.label}</Label>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                      onClick={() => handleMelhorarComIa(sec.key)}
-                    >
-                      <Sparkles className="size-3.5" /> Melhorar com IA
-                    </Button>
-                  </div>
-                  <Textarea
-                    value={sectionValues[sec.key] ?? ""}
-                    onChange={(e) => setSectionValues((v) => ({ ...v, [sec.key]: e.target.value }))}
-                    rows={4}
-                    onBlur={(e) => handleSalvarSection(sec.key, e.target.value)}
-                  />
-                </div>
-              ),
-            )}
-          </div>
         </section>
 
         {/* Evolução por trimestre — o projeto é um só registro; cada entrada

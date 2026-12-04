@@ -279,7 +279,7 @@ export function JuridicoPreProjetoApresentacao({ preProjeto }: { preProjeto: Pre
             </div>
           </section>
 
-          <section className="rounded-lg border-2 border-primary/20 bg-surface p-5 lg:col-span-7">
+          <section className="rounded-lg border border-border bg-surface p-5 lg:col-span-7">
             <h2 className="mb-4 text-base font-semibold text-foreground">Detalhamento</h2>
             <div className="space-y-5">
               <div className="space-y-2">
